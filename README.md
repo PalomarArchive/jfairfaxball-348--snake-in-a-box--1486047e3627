@@ -69,3 +69,7 @@ S003 <=243 survived a fresh proof audit. [S004](research/S004_OPERATION_INDEPEND
 
 ## S011 lateral transport checkpoint (15 December 2026)
 [S011](research/S011_OPERATION_LATERAL_TRANSPORT.md) proves double-cheap extra-site exclusivity and three parity cuts, excluding S010's exact witness. Stronger exact local aggregates survive both endpoint cases (46/47 profiles); [verifier](research/verification/verify_s011.js). Conditional leaf-linked three-face transport opens next route. No <=239 proof; S009 <=240 and publication handover unchanged, no Lean or external acceptance. See also [Hashimoto comparison](research/PRIOR_ART_HASHIMOTO.md). [Next](NEXT.md).
+
+## S012 final exploratory checkpoint (15 December 2026)
+
+[S012](research/S012_OPERATION_LEAF_LINKED_CLOSURE.md) excludes both S011 aggregates using new leaf-linked square-role and pure-target incidence constraints. Corrected expanded relaxation remains exactly feasible in both endpoint cases (46/40 profiles, denominators 488484/2237735). Independent [JS checker](research/verification/verify_s012.js) and [witness data](research/verification/s012_witnesses.json); a discovery-matrix high-high charge error was caught and discarded. No <=239 theorem. Owner stopping rule now applies: freeze S009 <=240 for independent formal audit and publication preparation, S005 <=241 fallback. No Lean/external acceptance, external record 191–247. [S013](NEXT.md) has no further reduction objective.

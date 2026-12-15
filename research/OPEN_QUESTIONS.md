@@ -32,3 +32,7 @@ Owner has withdrawn stopping rule. <=239 remains open: exact D>=4 rational witne
 
 ## S011 priorities
 Both endpoint cases feasible in exact strengthened local relaxation; old S010 witness excluded. Prioritize joint leaf-linked K137,t1 and pure K333,t0 closure, actual high-square versus low-low K22H roles, q forest at leaves, marked/double owner assignments and imported Hashimoto cuts. Seek <=239 exact certificate; preserve S009 and handover.
+
+## S012 superseding owner decision — publication phase
+- Dedicated exploratory reduction concluded without <=239. Freeze S009 <=240 for dependency-minimal geometric audit, independent exact arithmetic, Lean formalization, reproducibility, prior art and manuscript. S005 <=241 fallback if S009 fails audit. No new reduction or construction objective without explicit owner authorization.
+- Research archive only: new leaf/square/target cuts exclude S011 witnesses; exact expanded local aggregates survive D>=4 and D2. Full role matching, marked transport, further Hashimoto bridges and fibre constraints remain unresolved, NOT active S013 tasks. No external contact or submission without approval. See NEXT.md and original PUBLICATION_HANDOVER.md.
