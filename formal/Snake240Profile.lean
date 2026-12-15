@@ -4173,4 +4173,138 @@ theorem recoveredAt_unique (p : Fin 242 → Fin 9 → Bool)
 #print axioms pure_endpoint_hits_double
 #print axioms recoveredAt_unique
 
+
+theorem prefixIndex_vertex (p : Fin 242 → Fin 9 → Bool)
+    (hp : IsSnake (L := 241) p) (v : Fin 9 → Bool)
+    (hv : v ∈ (CubeSubgraph.ofSnake hp (by decide)).S) (i : Fin 242)
+    (hi : (prefixIndex p v).val = i.val) : v = p i := by
+  rw [← prefixIndex_spec p hp v hv,show prefixIndex p v = i from Fin.ext hi]
+
+/-- A degree-three target supplies an endpoint that recovers its source
+    from the second and third steps of the unique snake path. -/
+theorem pure_exception_recovery (p : Fin 242 → Fin 9 → Bool)
+    (hp : IsSnake (L := 241) p) (x : Fin 9 → Bool)
+    (hx : PureSource (CubeSubgraph.ofSnake hp (by decide)) x)
+    (hr : (CubeSubgraph.ofSnake hp (by decide)).yDeg
+      (pureOpposite (CubeSubgraph.ofSnake hp (by decide)) x) = 3) :
+    ∃ e ∈ (CubeSubgraph.ofSnake hp (by decide)).E0, RecoveredAt p e x := by
+  classical
+  let G := CubeSubgraph.ofSnake hp (by decide)
+  let y := pureOpposite G x
+  let ix := fun v : Fin 9 → Bool => (prefixIndex p v).val
+  have hcard : G.S.card = 242 := CubeSubgraph.ofSnake_card hp (by decide)
+  have hE := ((pure_target_counts p hp x hx).2.2 hr).1
+  obtain ⟨a,ha⟩ := Finset.card_pos.mp (show 0 < (pureEndDirs G x).card by omega)
+  have haI := (Finset.mem_filter.mp ha).1
+  have haE := (Finset.mem_filter.mp ha).2
+  obtain ⟨j,hj,haH⟩ := pure_endpoint_hits_double p hp x hx hr a ha
+  have hjS := (Finset.mem_filter.mp hj).1
+  have hj2 := (Finset.mem_filter.mp hj).2
+  have h1 : ((pureColumnHits G x j).erase a).card = 1 := by
+    rw [Finset.card_erase_of_mem haH,hj2]
+  obtain ⟨b,hb⟩ := Finset.card_pos.mp (show 0 < ((pureColumnHits G x j).erase a).card by omega)
+  have hab := (Finset.mem_erase.mp hb).1.symm
+  have hbH := (Finset.mem_erase.mp hb).2
+  have hbI := (Finset.mem_filter.mp hbH).1
+  obtain ⟨c,hac,hbc,hD⟩ := pure_dirs_pair_complete G x hx.2.1 a b haI hbI hab
+  have hcI : c ∈ exteriorDirs G x := by rw [hD]; simp
+  have hnot : j ∉ exteriorDirs G x :=
+    fun hh => (Finset.disjoint_left.mp (directional_partition G x).1) hjS hh
+  have hja : j ≠ a := fun h => hnot (h.symm ▸ haI)
+  have hjb : j ≠ b := fun h => hnot (h.symm ▸ hbI)
+  have hjc : j ≠ c := fun h => hnot (h.symm ▸ hcI)
+  let u := F (F x b) c
+  let v := F (F x a) c
+  let m := F x j
+  let u1 := F u j
+  let u2 := F m b
+  let v1 := F v j
+  let v2 := F m a
+  have hda : F y a = u := pureOpposite_diagonal G x a b c hab hac hbc hD
+  have hDba : exteriorDirs G x = {b,a,c} := by
+    rw [hD]; ext i; simp only [Finset.mem_insert,Finset.mem_singleton]; tauto
+  have hdb : F y b = v := pureOpposite_diagonal G x b a c hab.symm hbc hac hDba
+  have hha := (Finset.mem_filter.mp haH).2
+  have hhb := (Finset.mem_filter.mp hbH).2
+  change F (F y a) j ∈ G.S at hha
+  change F (F y b) j ∈ G.S at hhb
+  rw [hda] at hha
+  rw [hdb] at hhb
+  have huE : u ∈ G.E0 := by rwa [← hda]
+  have huS := G.E0_sub huE
+  have hu1S : u1 ∈ G.S := hha
+  have hu2S : u2 ∈ G.S := (pure_column_hit_spec G hcard x hx j hjS b hbH).1
+  have hmS : m ∈ G.S := (Finset.mem_filter.mp hjS).2
+  have hpath := pure_double_column_path_full p hp x a b c j hab hac hbc hja hjb hjc hx hD hha hhb
+  change (ix u+1=ix u1 ∧ ix u1+1=ix u2 ∧ ix u2+1=ix m ∧
+      ix m+1=ix v2 ∧ ix v2+1=ix v1 ∧ ix v1+1=ix v) ∨
+    (ix u1+1=ix u ∧ ix u2+1=ix u1 ∧ ix m+1=ix u2 ∧
+      ix v2+1=ix m ∧ ix v1+1=ix v2 ∧ ix v+1=ix v1) at hpath
+  have hu12 : u1 = F u2 c := by
+    change F (F (F x b) c) j = F (F (F x j) b) c
+    rw [flip_comm x j b,flip_comm (F x b) j c]
+  have hstep2 : F u1 c = u2 := by rw [hu12,flip_self]
+  have hstep3 : F u2 b = m := flip_self m b
+  have hrec : x = F (F u c) b := by
+    symm
+    change F (F (F (F x b) c) c) b = x
+    rw [flip_self,flip_self]
+  refine ⟨u,huE,b,c,hrec,?_⟩
+  have hEeq : G.E0 = {p (0 : Fin 242),p (241 : Fin 242)} :=
+    CubeSubgraph.ofSnake_E0 hp (by decide)
+  rw [hEeq] at huE
+  simp only [Finset.mem_insert,Finset.mem_singleton] at huE
+  rcases huE with h0 | h241
+  · have hi0 : ix u = 0 := congrArg Fin.val
+      (hp.1 ((prefixIndex_spec p hp u huS).trans h0))
+    have h1 : u1 = p 1 := prefixIndex_vertex p hp u1 hu1S 1 (by change ix u1 = 1; omega)
+    have h2 : u2 = p 2 := prefixIndex_vertex p hp u2 hu2S 2 (by change ix u2 = 2; omega)
+    have h3 : m = p 3 := prefixIndex_vertex p hp m hmS 3 (by change ix m = 3; omega)
+    rw [h1,h2] at hstep2
+    rw [h2,h3] at hstep3
+    exact Or.inl ⟨h0,hstep2,hstep3⟩
+  · have hi241 : ix u = 241 := congrArg Fin.val
+      (hp.1 ((prefixIndex_spec p hp u huS).trans h241))
+    have hbound : ix u1 < 242 := (prefixIndex p u1).isLt
+    have h1 : u1 = p 240 := prefixIndex_vertex p hp u1 hu1S 240 (by change ix u1 = 240; omega)
+    have h2 : u2 = p 239 := prefixIndex_vertex p hp u2 hu2S 239 (by change ix u2 = 239; omega)
+    have h3 : m = p 238 := prefixIndex_vertex p hp m hmS 238 (by change ix m = 238; omega)
+    rw [h1,h2] at hstep2
+    rw [h2,h3] at hstep3
+    exact Or.inr ⟨h241,hstep2,hstep3⟩
+
+/-- Global injection of the exceptional sources into the two endpoints. -/
+theorem pure_exception_card (p : Fin 242 → Fin 9 → Bool)
+    (hp : IsSnake (L := 241) p) :
+    let G := CubeSubgraph.ofSnake hp (by decide)
+    ((G.Y.filter (fun x => PureSource G x ∧ G.yDeg (pureOpposite G x) = 3)).card) ≤ 2 := by
+  classical
+  let G := CubeSubgraph.ofSnake hp (by decide)
+  let E := G.Y.filter (fun x => PureSource G x ∧ G.yDeg (pureOpposite G x) = 3)
+  have hrec : ∀ x ∈ E, ∃ e ∈ G.E0, RecoveredAt p e x := by
+    intro x hx
+    have hh := (Finset.mem_filter.mp hx).2
+    exact pure_exception_recovery p hp x hh.1 hh.2
+  let f (x : Fin 9 → Bool) := if h : x ∈ E then Classical.choose (hrec x h) else p 0
+  have hspec : ∀ x ∈ E, f x ∈ G.E0 ∧ RecoveredAt p (f x) x := by
+    intro x hx
+    simp only [f,dif_pos hx]
+    exact Classical.choose_spec (hrec x hx)
+  have hinj : Set.InjOn f ↑E := by
+    intro x hx z hz he
+    have hz' := (hspec z hz).2
+    rw [← he] at hz'
+    exact recoveredAt_unique p hp (f x) x z (hspec x hx).2 hz'
+  have hc := Finset.card_le_card_of_injOn f (fun x hx => (hspec x hx).1) hinj
+  have hEeq : G.E0 = {p (0 : Fin 242),p (241 : Fin 242)} :=
+    CubeSubgraph.ofSnake_E0 hp (by decide)
+  rw [hEeq] at hc
+  have hne : p (0 : Fin 242) ≠ p (241 : Fin 242) :=
+    fun hh => (by decide : (0 : Fin 242) ≠ 241) (hp.1 hh)
+  rw [Finset.card_pair hne] at hc
+  exact hc
+
+#print axioms pure_exception_recovery
+#print axioms pure_exception_card
+
 end Snake240
