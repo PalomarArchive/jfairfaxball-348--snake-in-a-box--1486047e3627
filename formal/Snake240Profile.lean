@@ -367,8 +367,8 @@ theorem mixed_row (G : CubeSubgraph 9) (x : Fin 9 → Bool)
     · subst j
       simp [hdiag, squarePorts]
     · by_cases hs : P j
-      · simp [P, squarePorts, hji, hy, G.mem_Y] at hs ⊢
-        simp [hs]
+      · have hs' : F (F x i) j ∈ G.S := hs
+        simp [hs, squarePorts, hji, hy, G.mem_Y, hs']
       · have hy' : F (F x i) j ∈ G.Y := G.mem_Y.mpr hs
         simp [hs, squarePorts, hji, hy, hy']
   have hsum := Finset.sum_congr rfl hrow
@@ -442,6 +442,122 @@ theorem squarePort_nonleaf (G : CubeSubgraph 9) (x : Fin 9 → Bool)
 #print axioms mixed_row
 #print axioms mixed_transpose
 #print axioms squarePort_nonleaf
+
+
+
+/-- Total S-neighbour degree at the first S layer, with endpoint marks. -/
+theorem snake_layer_degree (G : CubeSubgraph 9) (x : Fin 9 → Bool) :
+    (∑ j ∈ snakeDirs G x, (G.sDeg (F x j) : Int)) =
+      2 * (G.sDeg x : Int) - (G.eps1 x : Int) := by
+  classical
+  have hterm : ∀ j ∈ snakeDirs G x,
+      (G.sDeg (F x j) : Int) + (if F x j ∈ G.E0 then 1 else 0) = 2 := by
+    intro j hj
+    have hs : F x j ∈ G.S := (Finset.mem_filter.mp hj).2
+    rw [G.sDeg_of_mem_S hs]
+    split <;> simp_all
+  have he : ((snakeDirs G x).filter (fun j => F x j ∈ G.E0)).card = G.eps1 x := by
+    unfold CubeSubgraph.eps1
+    congr 1
+    ext j
+    simp only [snakeDirs, Finset.mem_filter, Finset.mem_univ, true_and]
+    exact ⟨And.right, fun h => ⟨G.E0_sub h, h⟩⟩
+  have h := Finset.sum_congr rfl hterm
+  rw [Finset.sum_add_distrib, incidence_indicator, he] at h
+  simp [snakeDirs_card, nsmul_eq_mul] at h
+  omega
+
+/-- Ordered three-S square incidences, with no diagonal because x is exterior. -/
+theorem snake_layer_pairs (G : CubeSubgraph 9) (x : Fin 9 → Bool) (hx : x ∈ G.Y) :
+    (∑ j ∈ snakeDirs G x, ∑ i ∈ snakeDirs G x,
+      if F (F x j) i ∈ G.S then (1 : Int) else 0) = (G.twoR x : Int) := by
+  classical
+  let A := (snakeDirs G x).sigma (fun j =>
+    (snakeDirs G x).filter (fun i => F (F x j) i ∈ G.S))
+  have hc : A.card = G.twoR x := by
+    unfold CubeSubgraph.twoR
+    apply Finset.card_bij (fun p _ => (p.1, p.2))
+    · intro p hp
+      simp only [A, Finset.mem_sigma, snakeDirs, Finset.mem_filter, Finset.mem_univ,
+        true_and] at hp
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      refine ⟨?_, hp.1, hp.2.1, hp.2.2⟩
+      intro he
+      have hs := hp.2.2
+      rw [he, flip_self] at hs
+      exact G.mem_Y.mp hx hs
+    · intro a _ b _ h
+      have h1 := congrArg Prod.fst h
+      have h2 := congrArg Prod.snd h
+      cases a
+      cases b
+      simp_all
+    · intro p hp
+      refine ⟨⟨p.1,p.2⟩, ?_, rfl⟩
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
+      simp only [A, Finset.mem_sigma, snakeDirs, Finset.mem_filter, Finset.mem_univ, true_and]
+      exact ⟨hp.2.1, hp.2.2.1, hp.2.2.2⟩
+  calc
+    _ = ∑ j ∈ snakeDirs G x,
+      (((snakeDirs G x).filter (fun i => F (F x j) i ∈ G.S)).card : Int) := by
+        apply Finset.sum_congr rfl
+        intro j _
+        exact incidence_indicator _ _
+    _ = (A.card : Int) := by
+      rw [Finset.card_sigma, Nat.cast_sum]
+    _ = _ := by rw [hc]
+
+/-- Actual local directional balance, the equality used in localOK. -/
+theorem actual_directional_balance (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (hx : x ∈ G.Y) :
+    2 * (G.rCount x : Int) =
+      2 * (9 - (G.yDeg x : Int)) - (G.eps1 x : Int) -
+      (G.yDeg x : Int) * (10 - (G.yDeg x : Int)) +
+      ks (actualProfile G x) - 2 * (squareCount G x : Int) := by
+  classical
+  let J := snakeDirs G x
+  let D := exteriorDirs G x
+  have hp := directional_partition G x
+  have hsplit : (∑ j ∈ J, (G.sDeg (F x j) : Int)) =
+      (∑ j ∈ J, ∑ i ∈ J, if F (F x j) i ∈ G.S then (1 : Int) else 0) +
+      (∑ j ∈ J, ∑ i ∈ D, if F (F x j) i ∈ G.S then (1 : Int) else 0) := by
+    rw [← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro j _
+    rw [← Finset.sum_union hp.1, hp.2, incidence_indicator]
+    rfl
+  change (∑ j ∈ snakeDirs G x, (G.sDeg (F x j) : Int)) = _ at hsplit
+  rw [snake_layer_degree] at hsplit
+  change _ = (∑ j ∈ snakeDirs G x, ∑ i ∈ snakeDirs G x,
+    if F (F x j) i ∈ G.S then (1 : Int) else 0) +
+    (∑ j ∈ snakeDirs G x, ∑ i ∈ exteriorDirs G x,
+      if F (F x j) i ∈ G.S then (1 : Int) else 0) at hsplit
+  rw [snake_layer_pairs G x hx, ← mixed_transpose] at hsplit
+  have hm : (∑ i ∈ D, ((mixedPorts G x i).card : Int)) =
+      (G.yDeg x : Int) * (10 - (G.yDeg x : Int)) -
+      ks (actualProfile G x) + 2 * (squareCount G x : Int) := by
+    calc
+      _ = ∑ i ∈ D, (10 - (G.yDeg x : Int) - (G.yDeg (F x i) : Int) +
+          (squarePorts G x i).card) :=
+        Finset.sum_congr rfl (fun i hi => mixed_row G x i hx hi)
+      _ = _ := by
+        simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib,
+          Finset.sum_const, nsmul_eq_mul]
+        change (D.card : Int) * (10 - (G.yDeg x : Int)) -
+          (∑ i ∈ exteriorDirs G x, (G.yDeg (F x i) : Int)) +
+          (∑ i ∈ exteriorDirs G x, ((squarePorts G x i).card : Int)) = _
+        have ht : (∑ i ∈ exteriorDirs G x, ((squarePorts G x i).card : Int)) =
+            2 * (squareCount G x : Int) := by exact_mod_cast squarePorts_sum G x
+        rw [show D.card = G.yDeg x from exteriorDirs_card G x, ← directional_ks, ht]
+  change (∑ i ∈ exteriorDirs G x, ((mixedPorts G x i).card : Int)) = _ at hm
+  rw [hm] at hsplit
+  have hdeg := G.sDeg_add_yDeg x
+  have hq := G.two_mul_rCount x
+  omega
+
+#print axioms snake_layer_degree
+#print axioms snake_layer_pairs
+#print axioms actual_directional_balance
 
 
 end Snake240
