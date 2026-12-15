@@ -123,15 +123,15 @@ theorem multisets_complete (low : Nat) (K : List Nat)
     rw [hk]
     exact List.mem_map.mpr ⟨ks, ih k hs, rfl⟩
 
-/-- Split the computation by an already selected sorted prefix. -/
-def batchOK (r : Nat) (prefix : List Nat) (remaining low : Nat) : Bool :=
+/-- Split the computation by an already selected sorted pre. -/
+def batchOK (r : Nat) (pre : List Nat) (remaining low : Nat) : Bool :=
   (multisets remaining low).all (fun K =>
-    (checks r (prefix ++ K)).all (fun g => decide (0 ≤ g)))
+    (checks r (pre ++ K)).all (fun g => decide (0 ≤ g)))
 
-theorem batchStep (r : Nat) (prefix : List Nat) (remaining low : Nat)
+theorem batchStep (r : Nat) (pre : List Nat) (remaining low : Nat)
     (h : ∀ i ∈ List.range (10-low),
-      batchOK r (prefix ++ [low+i]) remaining (low+i) = true) :
-    batchOK r prefix (remaining+1) low = true := by
+      batchOK r (pre ++ [low+i]) remaining (low+i) = true) :
+    batchOK r pre (remaining+1) low = true := by
   unfold batchOK
   apply List.all_eq_true.mpr
   intro K hK
@@ -163,7 +163,16 @@ theorem gap_mem_checks (r : Nat) (K : List Nat) (e t : Int) (qn : Nat)
         +ks K-2*Int.ofNat qn)/2 = t := by omega
     have hmod : (2*(9-Int.ofNat r)-e-Int.ofNat r*(10-Int.ofNat r)
         +ks K-2*Int.ofNat qn)%2 = 0 := by omega
-    simp [hdiv, hmod, hOK]
+    change (if ((2*(9-Int.ofNat r)-e-Int.ofNat r*(10-Int.ofNat r)
+        +ks K-2*Int.ofNat qn)%2 == 0) &&
+        localOK r K e (Int.ofNat qn)
+          ((2*(9-Int.ofNat r)-e-Int.ofNat r*(10-Int.ofNat r)
+            +ks K-2*Int.ofNat qn)/2)
+      then some (gap r K e (Int.ofNat qn)
+          ((2*(9-Int.ofNat r)-e-Int.ofNat r*(10-Int.ofNat r)
+            +ks K-2*Int.ofNat qn)/2)) else none) =
+        some (gap r K e (Int.ofNat qn) t)
+    rw [hdiv, hmod, hOK]
 
 /-- Semantic bridge: a successful root batch proves the local inequality
     for every sorted admissible profile, not just the Boolean result. -/
@@ -185,18 +194,18 @@ theorem gap_of_root_batch (r : Nat) (K : List Nat) (e t : Int) (qn : Nat)
     (gap_mem_checks r K e t qn he hq hOK ht))
 
 theorem edge_antisymmetric (r k : Nat) : edge r k + edge k r = 0 := by
+  have hm : min k r = min r k := Nat.min_comm k r
+  have hx : max k r = max r k := Nat.max_comm k r
   by_cases h : r < k
   · have hn : ¬ k < r := by omega
-    have hl : r ≤ k := by omega
-    simp [edge, h, hn, min_eq_left hl, min_eq_right hl,
-      max_eq_left hl, max_eq_right hl]
+    simp only [edge, if_pos h, if_neg hn]
+    rw [hm, hx]
+    omega
   · by_cases h' : k < r
-    · have hl : k ≤ r := by omega
-      simp [edge, h, h', min_eq_left hl, min_eq_right hl,
-        max_eq_left hl, max_eq_right hl]
-    · have he : r = k := by omega
-      subst k
-      simp [edge]
+    · simp only [edge, if_neg h, if_pos h']
+      rw [hm, hx]
+      omega
+    · simp [edge, h, h']
 
 theorem globalContradiction (closure score : Int)
     (hClosure : closure ≤ 2) (hScore : 5940 ≤ score)
