@@ -39,3 +39,7 @@ No new record or proof is claimed at bootstrap. Reproduction, original results a
 ## S003 research checkpoint (15 December 2026)
 
 External record remains 191–247. A self-contained paper derivation in [Operation Parity Lock](research/S003_OPERATION_PARITY_LOCK.md) gives the provisional upper bound 243, pending independent audit and formal verification. Do not claim an externally certified record. See [theorem register](research/THEOREM_REGISTER.md), [master findings](research/MASTER_FINDINGS.md), [open questions](research/OPEN_QUESTIONS.md), [corrections](research/CORRECTIONS.md), and [S004 prompt](NEXT.md).
+
+## S004 research checkpoint (15 December 2026)
+
+S003 <=243 survived a fresh proof audit. [S004](research/S004_OPERATION_INDEPENDENT_LOCK.md) now derives <=242 edges using an exact integer local-weight certificate, independently checked by [verification script](research/verification/verify_s004.py). External bounds remain 191–247. No Lean kernel run or external acceptance; full Hashimoto preprint unavailable. Next target is <=241; see [NEXT.md](NEXT.md).

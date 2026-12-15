@@ -8,3 +8,8 @@ Status labels: paper-derived (not independently certified), external-certified, 
 - S003 global certificates: m<=244 generally, no m=244 by same-parity endpoint certificate, thus s(9)<=243. Paper-derived, priority independent audit. External record remains 247 until certified/accepted.
 - S003 coordinate syndrome, r3 excess identity and binary projections: necessary, not sufficient.
 See [S003](S003_OPERATION_PARITY_LOCK.md) for full proofs, source provenance and caveats.
+
+- S004 audit: S003 <=243 independently rederived in a new session, no flaw found; not external certification.
+- S004 matching: A<=2, F=B-D0+U, C+D0<=3 (zero for same-parity endpoints or endpoint distance >=5); paper-derived geometry.
+- S004 local potential: P(x)<=0 by 744 exact low-degree profiles and six algebraic high-degree maxima; sum P=278s-67716+8U-14A-8D0-10C. Exact-checker-backed derivation of s(9)<=242 edges; not Lean-certified or externally accepted. Supersedes S003 research upper bound.
+- S004 residual: at s=243 vertices, sum(-P)+8U=162+14A<=190. General odd-dimensional moment/corner inequality, companion geometry and joint fibre capacity are necessary conditions, not sufficiency.
