@@ -1121,4 +1121,341 @@ theorem pure_base_laterals (G : CubeSubgraph 9) (x : Fin 9 → Bool)
 #print axioms unmarked_B_geometry
 #print axioms pure_base_laterals
 
+/- S020: one finite incidence abstraction for all five S009 interval cuts. -/
+
+@[expose] def degreeClassDirs (G : CubeSubgraph 9) (x : Fin 9 → Bool) (k : Nat) :=
+  (exteriorDirs G x).filter (fun i => G.yDeg (F x i) = k)
+
+@[expose] noncomputable def classMass (G : CubeSubgraph 9) (x : Fin 9 → Bool) (k : Nat) : Int :=
+  ∑ i ∈ degreeClassDirs G x k, ((squarePorts G x i).card : Int)
+
+@[expose] noncomputable def portMass (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (A : Finset (Fin 9)) : Int :=
+  ∑ i ∈ A, ((squarePorts G x i).card : Int)
+
+@[expose] noncomputable def blockMass (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (A B : Finset (Fin 9)) : Int :=
+  ∑ i ∈ A, ∑ j ∈ B, if j ∈ squarePorts G x i then 1 else 0
+
+theorem blockMass_nonneg (G : CubeSubgraph 9) (x : Fin 9 → Bool) (A B : Finset (Fin 9)) :
+    0 ≤ blockMass G x A B := by
+  unfold blockMass
+  apply Finset.sum_nonneg
+  intro i _
+  apply Finset.sum_nonneg
+  intro j _
+  split <;> omega
+
+theorem portMass_nonneg (G : CubeSubgraph 9) (x : Fin 9 → Bool) (A : Finset (Fin 9)) :
+    0 ≤ portMass G x A := by
+  unfold portMass
+  exact Finset.sum_nonneg (fun _ _ => by omega)
+
+theorem squarePorts_symm (G : CubeSubgraph 9) (x : Fin 9 → Bool) (i j : Fin 9)
+    (hi : i ∈ exteriorDirs G x) (hj : j ∈ exteriorDirs G x) :
+    j ∈ squarePorts G x i ↔ i ∈ squarePorts G x j := by
+  have hi' := (Finset.mem_filter.mp hi).2
+  have hj' := (Finset.mem_filter.mp hj).2
+  simp only [squarePorts,Finset.mem_filter,Finset.mem_univ,true_and,hi',hj',true_and]
+  rw [flip_comm x i j]
+  exact and_congr_left (fun _ => ne_comm)
+
+theorem blockMass_symm (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (A B : Finset (Fin 9)) (ha : A ⊆ exteriorDirs G x) (hb : B ⊆ exteriorDirs G x) :
+    blockMass G x A B = blockMass G x B A := by
+  unfold blockMass
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro j hj
+  apply Finset.sum_congr rfl
+  intro i hi
+  rw [squarePorts_symm G x i j (ha hi) (hb hj)]
+
+theorem blockMass_union_right (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (A B C : Finset (Fin 9)) (hd : Disjoint B C) :
+    blockMass G x A (B ∪ C) = blockMass G x A B + blockMass G x A C := by
+  unfold blockMass
+  rw [← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl (fun i _ => Finset.sum_union hd)
+
+theorem portMass_union (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (A B : Finset (Fin 9)) (hd : Disjoint A B) :
+    portMass G x (A ∪ B) = portMass G x A + portMass G x B := by
+  unfold portMass
+  exact Finset.sum_union hd
+
+theorem blockMass_full (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (hx : x ∈ G.Y) (A : Finset (Fin 9)) (ha : A ⊆ exteriorDirs G x) :
+    blockMass G x A (nonleafDirs G x) = portMass G x A := by
+  classical
+  unfold blockMass portMass
+  apply Finset.sum_congr rfl
+  intro i hi
+  rw [incidence_indicator]
+  have hsub : squarePorts G x i ⊆ nonleafDirs G x :=
+    (squarePorts_subset_nonleaf G x i hx (ha hi)).trans (Finset.erase_subset _ _)
+  have heq : (nonleafDirs G x).filter (fun j => j ∈ squarePorts G x i) =
+      squarePorts G x i := by
+    ext j
+    simp only [Finset.mem_filter]
+    exact ⟨And.right,fun h => ⟨hsub h,h⟩⟩
+  rw [heq]
+
+theorem blockMass_diagonal_cap (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (A : Finset (Fin 9)) :
+    blockMass G x A A ≤ (A.card : Int)*((A.card : Int)-1) := by
+  classical
+  unfold blockMass
+  calc
+    _ ≤ ∑ _i ∈ A, ((A.card : Int)-1) := by
+      apply Finset.sum_le_sum
+      intro i hi
+      rw [incidence_indicator]
+      have hsub : A.filter (fun j => j ∈ squarePorts G x i) ⊆ A.erase i := by
+        intro j hj
+        have hh := Finset.mem_filter.mp hj
+        exact Finset.mem_erase.mpr ⟨(Finset.mem_filter.mp hh.2).2.1,hh.1⟩
+      have hc := Finset.card_le_card hsub
+      have he := Finset.card_erase_add_one hi
+      omega
+    _ = _ := by simp [nsmul_eq_mul]
+
+theorem portMass_cap (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (hx : x ∈ G.Y) (A : Finset (Fin 9)) (ha : A ⊆ nonleafDirs G x) :
+    portMass G x A ≤ (A.card : Int)*(((nonleafDirs G x).card : Int)-1) := by
+  unfold portMass
+  calc
+    _ ≤ ∑ _i ∈ A, (((nonleafDirs G x).card : Int)-1) := by
+      apply Finset.sum_le_sum
+      intro i hi
+      have h := Finset.mem_filter.mp (ha hi)
+      have hc := squarePorts_nonleaf_cap G x i hx h.1 h.2
+      omega
+    _ = _ := by simp [nsmul_eq_mul]
+
+/-- Split the square graph on H into J and H\J. This yields all
+    incidence-capacity bounds, before choosing a degree class. -/
+theorem portMass_subset_bounds (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (hx : x ∈ G.Y) (J : Finset (Fin 9)) (hj : J ⊆ nonleafDirs G x) :
+    let H := nonleafDirs G x
+    let O := H \ J
+    let t := (squareCount G x : Int)
+    let s := portMass G x J
+    0 ≤ s ∧ s ≤ 2*t ∧
+    t-choose2 (O.card : Int) ≤ s ∧
+    2*t-(O.card : Int)*((H.card : Int)-1) ≤ s ∧
+    s ≤ t+choose2 (J.card : Int) ∧
+    s ≤ (J.card : Int)*((H.card : Int)-1) := by
+  classical
+  let H := nonleafDirs G x
+  let O := H \ J
+  let t := (squareCount G x : Int)
+  let s := portMass G x J
+  change 0 ≤ s ∧ s ≤ 2*t ∧
+    t-choose2 (O.card : Int) ≤ s ∧
+    2*t-(O.card : Int)*((H.card : Int)-1) ≤ s ∧
+    s ≤ t+choose2 (J.card : Int) ∧
+    s ≤ (J.card : Int)*((H.card : Int)-1)
+  have hO : O ⊆ H := Finset.sdiff_subset
+  have hH : H ⊆ exteriorDirs G x := Finset.filter_subset _ _
+  have hd : Disjoint J O := by
+    rw [Finset.disjoint_left]
+    intro i hi ho
+    exact (Finset.mem_sdiff.mp ho).2 hi
+  have hu : J ∪ O = H := by
+    ext i
+    simp only [O, Finset.mem_union, Finset.mem_sdiff]
+    constructor
+    · rintro (h | h)
+      · exact hj h
+      · exact h.1
+    · intro h
+      by_cases hi : i ∈ J
+      · exact Or.inl hi
+      · exact Or.inr ⟨h,hi⟩
+  have ht := portMass_union G x J O hd
+  rw [hu] at ht
+  have htotal : portMass G x H = 2*t := nonleafPorts_sum G x hx
+  rw [htotal] at ht
+  have hJ := blockMass_union_right G x J J O hd
+  rw [hu,blockMass_full G x hx J (hj.trans hH)] at hJ
+  have hO' := blockMass_union_right G x O J O hd
+  rw [hu,blockMass_full G x hx O (hO.trans hH)] at hO'
+  have hsym := blockMass_symm G x J O (hj.trans hH) (hO.trans hH)
+  have hJJ := blockMass_diagonal_cap G x J
+  have hOO := blockMass_diagonal_cap G x O
+  have hJJ0 := blockMass_nonneg G x J J
+  have hOO0 := blockMass_nonneg G x O O
+  have hs0 := portMass_nonneg G x J
+  have ho0 := portMass_nonneg G x O
+  have hsCap := portMass_cap G x hx J hj
+  have hoCap := portMass_cap G x hx O hO
+  change s + portMass G x O = 2*t at ht
+  change s = _ at hJ
+  change 0 ≤ s at hs0
+  change s ≤ _ at hsCap
+  unfold choose2
+  omega
+
+theorem classMass_zero_leaf (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (hx : x ∈ G.Y) : classMass G x 1 = 0 := by
+  unfold classMass
+  calc
+    _ = ∑ _i ∈ degreeClassDirs G x 1, (0 : Int) := by
+      apply Finset.sum_congr rfl
+      intro i hi
+      have h := Finset.mem_filter.mp hi
+      rw [squarePorts_leaf_zero G x i hx h.1 h.2]
+      rfl
+    _ = _ := by simp
+
+/-- Both S009 interval envelopes for every actual degree class. -/
+theorem actual_interval_bounds (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (hx : x ∈ G.Y) (k : Nat) :
+    lower (G.yDeg x) k (actualProfile G x) (squareCount G x : Int) ≤ classMass G x k ∧
+    classMass G x k ≤ upper (G.yDeg x) k (actualProfile G x) (squareCount G x : Int) := by
+  classical
+  let J := degreeClassDirs G x k
+  let H := nonleafDirs G x
+  let n := count (actualProfile G x) k
+  let h := (G.yDeg x : Int)-count (actualProfile G x) 1
+  let t := (squareCount G x : Int)
+  have hn : n = (J.card : Int) := profile_count_directional G x k
+  have hh : (H.card : Int) = h := nonleafDirs_card G x hx
+  change lower (G.yDeg x) k (actualProfile G x) t ≤ classMass G x k ∧
+    classMass G x k ≤ upper (G.yDeg x) k (actualProfile G x) t
+  by_cases hz : n = 0
+  · have hc : J.card = 0 := by omega
+    have hJ : J = ∅ := Finset.card_eq_zero.mp hc
+    have hmass : classMass G x k = 0 := by
+      change portMass G x J = 0
+      simp [portMass,hJ]
+    simp [lower,upper,show count (actualProfile G x) k = 0 from hz,hmass]
+  · by_cases hk : k = 1
+    · subst k
+      simp [lower,upper,classMass_zero_leaf G x hx]
+    · have hJ : J ⊆ H := by
+        intro i hi
+        have hmem := Finset.mem_filter.mp hi
+        have ho := squarePorts_overlap G x i hx (Finset.mem_filter.mp hmem.1).2
+        exact Finset.mem_filter.mpr ⟨hmem.1,by omega⟩
+      have hO : (((H \ J).card : Nat) : Int) = h-n := by
+        have hc := Finset.card_sdiff_add_card_eq_card hJ
+        omega
+      have hb := portMass_subset_bounds G x hx J hJ
+      dsimp only at hb
+      change 0 ≤ classMass G x k ∧ classMass G x k ≤ 2*t ∧
+        t-choose2 ((H \ J).card : Int) ≤ classMass G x k ∧
+        2*t-((H \ J).card : Int)*((H.card : Int)-1) ≤ classMass G x k ∧
+        classMass G x k ≤ t+choose2 (J.card : Int) ∧
+        classMass G x k ≤ (J.card : Int)*((H.card : Int)-1) at hb
+      rw [hO,hh,← hn] at hb
+      have hlo : n*lo (G.yDeg x) k ≤ classMass G x k := by
+        calc
+          _ = ∑ _i ∈ J, lo (G.yDeg x) k := by simp [hn,nsmul_eq_mul]
+          _ ≤ classMass G x k := by
+            unfold classMass
+            apply Finset.sum_le_sum
+            intro i hi
+            have hm := Finset.mem_filter.mp hi
+            have hb := (actual_port_bounds G x i hx hm.1).1
+            rwa [hm.2] at hb
+      have hremote : classMass G x k ≤ n*((k : Int)-1) := by
+        calc
+          _ ≤ ∑ _i ∈ J, ((k : Int)-1) := by
+            unfold classMass
+            apply Finset.sum_le_sum
+            intro i hi
+            have hm := Finset.mem_filter.mp hi
+            have ho := squarePorts_overlap G x i hx (Finset.mem_filter.mp hm.1).2
+            omega
+          _ = _ := by simp [hn,nsmul_eq_mul]
+      have hz' : count (actualProfile G x) k ≠ 0 := hz
+      simp only [lower,upper,beq_iff_eq,hz',hk,Bool.false_or,if_false]
+      change max (max 0 (t-choose2 (h-n)))
+          (max (2*t-(h-n)*(h-1)) (n*lo (G.yDeg x) k)) ≤ classMass G x k ∧
+        classMass G x k ≤ min (min (2*t) (n*(h-1))) (min (n*((k : Int)-1)) (t+choose2 n))
+      omega
+
+/-- The directional square mass on a fixed cube direction is preserved
+    when the endpoints and their degree classes are reversed. -/
+theorem classMass_direction_reverse (G : CubeSubgraph 9) (i : Fin 9) (a b : Nat) :
+    (∑ x ∈ G.Y, if F x i ∈ G.Y ∧ G.yDeg x = a ∧ G.yDeg (F x i) = b
+      then ((squarePorts G x i).card : Int) else 0) =
+    ∑ x ∈ G.Y, if F x i ∈ G.Y ∧ G.yDeg x = b ∧ G.yDeg (F x i) = a
+      then ((squarePorts G x i).card : Int) else 0 := by
+  classical
+  let A := G.Y.filter (fun x => F x i ∈ G.Y ∧ G.yDeg x = a ∧ G.yDeg (F x i) = b)
+  let B := G.Y.filter (fun x => F x i ∈ G.Y ∧ G.yDeg x = b ∧ G.yDeg (F x i) = a)
+  rw [← Finset.sum_filter, ← Finset.sum_filter]
+  change (∑ x ∈ A, ((squarePorts G x i).card : Int)) =
+    ∑ x ∈ B, ((squarePorts G x i).card : Int)
+  have he : A.image (fun x => F x i) = B := by
+    ext z
+    constructor
+    · intro hz
+      obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hz
+      have h := Finset.mem_filter.mp hx
+      exact Finset.mem_filter.mpr ⟨h.2.1,by rw [flip_self]; exact ⟨h.1,h.2.2.2,h.2.2.1⟩⟩
+    · intro hz
+      have h := Finset.mem_filter.mp hz
+      exact Finset.mem_image.mpr ⟨F z i,Finset.mem_filter.mpr
+        ⟨h.2.1,by rw [flip_self]; exact ⟨h.1,h.2.2.2,h.2.2.1⟩⟩,flip_self z i⟩
+  rw [← he,Finset.sum_image]
+  · exact Finset.sum_congr rfl (fun x _ => by rw [squarePorts_flip])
+  · intro x _ y _ h
+    exact flip_inj_vert h
+
+theorem classMass_global_reverse (G : CubeSubgraph 9) (a b : Nat) :
+    (∑ x ∈ G.Y, if G.yDeg x = a then classMass G x b else 0) =
+      ∑ x ∈ G.Y, if G.yDeg x = b then classMass G x a else 0 := by
+  classical
+  have hExpand : ∀ a b : Nat,
+      (∑ x ∈ G.Y, if G.yDeg x = a then classMass G x b else 0) =
+      ∑ i : Fin 9, ∑ x ∈ G.Y,
+        if F x i ∈ G.Y ∧ G.yDeg x = a ∧ G.yDeg (F x i) = b
+          then ((squarePorts G x i).card : Int) else 0 := by
+    intro a b
+    rw [Finset.sum_comm]
+    apply Finset.sum_congr rfl
+    intro x hx
+    by_cases hd : G.yDeg x = a
+    · simp only [hd,if_true,true_and,classMass,degreeClassDirs,exteriorDirs,Finset.sum_filter]
+      apply Finset.sum_congr rfl
+      intro i _
+      by_cases h : F x i ∈ G.Y <;> by_cases h' : G.yDeg (F x i) = b <;> simp [h,h']
+    · simp [hd]
+  rw [hExpand a b,hExpand b a]
+  exact Finset.sum_congr rfl (fun i _ => classMass_direction_reverse G i a b)
+
+/-- Every ordered degree interval cut, including the five required by S009. -/
+theorem actual_interval_cut (G : CubeSubgraph 9) (a b : Nat) :
+    (∑ x ∈ G.Y, cut (G.yDeg x) a b (actualProfile G x) (squareCount G x : Int)) ≤ 0 := by
+  classical
+  have hL : (∑ x ∈ G.Y, if G.yDeg x == a then
+      lower (G.yDeg x) b (actualProfile G x) (squareCount G x : Int) else 0) ≤
+      ∑ x ∈ G.Y, if G.yDeg x = a then classMass G x b else 0 := by
+    apply Finset.sum_le_sum
+    intro x hx
+    by_cases h : G.yDeg x = a
+    · simpa [h] using (actual_interval_bounds G x hx b).1
+    · simp [h]
+  have hU : (∑ x ∈ G.Y, if G.yDeg x = b then classMass G x a else 0) ≤
+      ∑ x ∈ G.Y, if G.yDeg x == b then
+        upper (G.yDeg x) a (actualProfile G x) (squareCount G x : Int) else 0 := by
+    apply Finset.sum_le_sum
+    intro x hx
+    by_cases h : G.yDeg x = b
+    · simpa [h] using (actual_interval_bounds G x hx a).2
+    · simp [h]
+  rw [classMass_global_reverse G a b] at hL
+  unfold cut
+  rw [Finset.sum_sub_distrib]
+  omega
+
+#print axioms portMass_subset_bounds
+#print axioms actual_interval_bounds
+#print axioms classMass_global_reverse
+#print axioms actual_interval_cut
+
 end Snake240
