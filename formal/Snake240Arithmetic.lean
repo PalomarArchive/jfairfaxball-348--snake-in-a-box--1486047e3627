@@ -173,6 +173,7 @@ theorem gap_mem_checks (r : Nat) (K : List Nat) (e t : Int) (qn : Nat)
             +ks K-2*Int.ofNat qn)/2)) else none) =
         some (gap r K e (Int.ofNat qn) t)
     rw [hdiv, hmod, hOK]
+    rfl
 
 /-- Semantic bridge: a successful root batch proves the local inequality
     for every sorted admissible profile, not just the Boolean result. -/
@@ -198,11 +199,11 @@ theorem edge_antisymmetric (r k : Nat) : edge r k + edge k r = 0 := by
   have hx : max k r = max r k := Nat.max_comm k r
   by_cases h : r < k
   · have hn : ¬ k < r := by omega
-    simp only [edge, if_pos h, if_neg hn]
+    simp only [edge, ite_eq_left h, ite_eq_right hn]
     rw [hm, hx]
     omega
   · by_cases h' : k < r
-    · simp only [edge, if_neg h, if_pos h']
+    · simp only [edge, ite_eq_right h, ite_eq_left h']
       rw [hm, hx]
       omega
     · simp [edge, h, h']

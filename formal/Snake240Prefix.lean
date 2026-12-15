@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.InformationTheory.Hamming
-import Mathlib.Tactic
+import Lean
 
 public section
 

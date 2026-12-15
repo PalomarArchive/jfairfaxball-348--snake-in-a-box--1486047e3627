@@ -1,10 +1,10 @@
 name = "Snake240"
 version = "0.1.0"
-defaultTargets = ["Snake240Arithmetic", "Snake240Pilot", "Snake240Prefix", "Challenge"]
+defaultTargets = ["Snake240Arithmetic", "Snake240Pilot", "Snake240Prefix", "Snake240Shell", "Challenge"]
 
 [[require]]
 name = "mathlib"
-git = "https://github.com/leanprover-community/mathlib4.git"
+git = "https://github.com/leanprover-community/mathlib4"
 rev = "v4.36.0"
 
 [[lean_lib]]
@@ -18,3 +18,10 @@ name = "Challenge"
 
 [[lean_lib]]
 name = "Snake240Pilot"
+
+[[lean_lib]]
+name = "LeapsInBounds"
+globs = ["LeapsInBounds.+"]
+
+[[lean_lib]]
+name = "Snake240Shell"

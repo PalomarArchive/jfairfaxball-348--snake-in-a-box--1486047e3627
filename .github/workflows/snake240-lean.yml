@@ -64,7 +64,7 @@ jobs:
           if-no-files-found: warn
   geometry:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - name: Install and force pinned toolchain
@@ -79,7 +79,7 @@ jobs:
         shell: bash
         run: |
           cd formal
-          timeout 900s lake exe cache get Mathlib/InformationTheory/Hamming.lean Mathlib/Tactic.lean 2>&1 | tee ../logs/mathlib-cache.log
+          timeout 900s lake exe cache get Mathlib.InformationTheory.Hamming Mathlib.Algebra.BigOperators.Group.Finset.Basic Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Data.Fintype.Card Mathlib.Data.Fintype.Pi Mathlib.Data.Fintype.Prod Mathlib.Data.Finset.Card 2>&1 | tee ../logs/mathlib-cache.log
           git diff --exit-code -- lake-manifest.json
       - name: Compile prefix and interior index lemmas
         shell: bash
@@ -87,6 +87,12 @@ jobs:
           cd formal
           /usr/bin/time -v timeout 240s lake build Snake240Prefix 2>&1 | tee ../logs/prefix.log
           if grep -E 'sorryAx|ofReduceBool|uses .sorry.' ../logs/prefix.log; then exit 1; fi
+      - name: Compile upstream shell and pooled moments
+        shell: bash
+        run: |
+          cd formal
+          /usr/bin/time -v timeout 420s lake build Snake240Shell 2>&1 | tee ../logs/shell.log
+          if grep -E 'sorryAx|ofReduceBool|uses .sorry.' ../logs/shell.log; then exit 1; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,0 +1,2 @@
+# Vendored upstream proof modules
+Unmodified files from https://github.com/daniel-munro/leaps-in-bounds/tree/ebb66e3571adc454b22da5ad4ee391ac09704bf2/formal/LeapsInBounds . MIT license, copyright 2025 Daniel Munro; see UPSTREAM_LICENSE.txt. These modules are proof-side only, not Challenge dependencies. Their authors and prior-art contribution must be credited. The upstream Lean and Mathlib pins match this project. This notice does not choose a license for the Snake240 repository.
