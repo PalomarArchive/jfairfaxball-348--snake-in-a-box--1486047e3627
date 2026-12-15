@@ -14,3 +14,6 @@ The final dedicated reduction session obtained the <=240 candidate. Freeze it fo
 
 ## Superseding owner instruction (S010)
 The owner explicitly authorizes continued upper-bound reduction towards <=239 and beyond when justified. Preserve S009 as a separate publication checkpoint. This supersedes the S009 stopping rule, not its proof or release gate.
+
+## Superseding owner instruction (S012)
+Owner decision, 15 December 2026: S012 is the final dedicated attempt at <=239. If no complete proof is obtained, freeze S009 <=240 for formal verification and publication preparation (S005 <=241 fallback if audit fails). If <=239 is proved, freeze that candidate instead, keeping S009 as fallback. From S013 onward, no exploratory bound reductions or lower-bound construction without explicit owner authorization. Preserve all existing evidence and handover; no external contact or submission without approval. This supersedes S010's continuation instruction.
