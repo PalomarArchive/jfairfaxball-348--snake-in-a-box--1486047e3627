@@ -6,6 +6,7 @@ import Mathlib.Data.List.Sort
 import Mathlib.Algebra.BigOperators.Group.List.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Tactic.IntervalCases
 
 public section
 namespace Snake240
@@ -2633,7 +2634,7 @@ theorem owner_port_count (G : CubeSubgraph 9) (c x : Fin 9 → Bool)
   have hcb : F c b = F x a := by rw [hceq,flip_self]
   rw [profile_count_directional,hD]
   by_cases ha : G.yDeg (F x a) = k <;> by_cases hb : G.yDeg (F x b) = k <;>
-    simp [Finset.filter_insert,hca,hcb,ha,hb,hab,Ne.symm hab]
+    simp [Finset.filter_insert,Finset.filter_singleton,hca,hcb,ha,hb,hab,Ne.symm hab]
 
 /-- Each owner has two distinct ordered square presentations at the high
     opposite, and an ordered square presentation determines its owner. -/
@@ -3167,6 +3168,9 @@ theorem actualG1234_sum (G : CubeSubgraph 9) (hcard : G.S.card = 242)
 
 /- S022: closure transport, triple isolation and path-index counting. -/
 
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 4096
+
 /-- A pure source has three distinct exterior directions. -/
 theorem pure_dirs_triple (G : CubeSubgraph 9) (x : Fin 9 → Bool)
     (hr : G.yDeg x = 3) :
@@ -3195,7 +3199,7 @@ theorem pure_threeFace_isolated (G : CubeSubgraph 9) (hcard : G.S.card = 242)
     (a b c : Fin 9) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
     (hD : exteriorDirs G x = {a,b,c}) :
     let y := F (F (F x a) b) c
-    y ∈ G.Y ∧ exteriorDirs G x ⊆ snakeDirs G y \\ activeDirs G y := by
+    y ∈ G.Y ∧ exteriorDirs G x ⊆ snakeDirs G y \ activeDirs G y := by
   classical
   let y := F (F (F x a) b) c
   have htgt := pure_threeFace_target G x a b c hab hac hbc hD ht
@@ -3259,7 +3263,23 @@ theorem six_step_index_gap (a b c d e f g : Nat)
     (h35 : d ≠ f) (h46 : e ≠ g) :
     (a+1=b ∧ b+1=c ∧ c+1=d ∧ d+1=e ∧ e+1=f ∧ f+1=g) ∨
     (b+1=a ∧ c+1=b ∧ d+1=c ∧ e+1=d ∧ f+1=e ∧ g+1=f) := by
-  omega
+  have forward (u v w : Nat) (huv : u+1=v) (hvw : v+1=w ∨ w+1=v)
+      (huw : u ≠ w) : v+1=w := by omega
+  have backward (u v w : Nat) (huv : v+1=u) (hvw : v+1=w ∨ w+1=v)
+      (huw : u ≠ w) : w+1=v := by omega
+  rcases h1 with ha | ha
+  · have hb := forward a b c ha h2 h02
+    have hc := forward b c d hb h3 h13
+    have hd := forward c d e hc h4 h24
+    have he := forward d e f hd h5 h35
+    have hf := forward e f g he h6 h46
+    exact Or.inl ⟨ha,hb,hc,hd,he,hf⟩
+  · have hb := backward a b c ha h2 h02
+    have hc := backward b c d hb h3 h13
+    have hd := backward c d e hc h4 h24
+    have he := backward d e f hd h5 h35
+    have hf := backward e f g he h6 h46
+    exact Or.inr ⟨ha,hb,hc,hd,he,hf⟩
 
 /-- A finite set of distinct double-column paths with endpoints among
     three diagonal indices has at most two members.  The injection into
@@ -3347,10 +3367,14 @@ theorem faceTranslate_triple (x : Fin 9 → Bool) (a b c : Fin 9)
     faceTranslate x {a,b,c} = F (F (F x a) b) c := by
   funext i
   by_cases ha : i = a <;> by_cases hb : i = b <;> by_cases hc : i = c <;>
-    simp_all [faceTranslate,flip]
+    simp_all [faceTranslate,LeapsInBounds.Proofs.HypercubeShell.flip]
 
 @[expose] def PureSource (G : CubeSubgraph 9) (x : Fin 9 → Bool) : Prop :=
   x ∈ G.Y ∧ G.yDeg x = 3 ∧ G.eps1 x = 0 ∧ G.rCount x = 0 ∧ squareCount G x = 0
+
+local instance (G : CubeSubgraph 9) (x : Fin 9 → Bool) : Decidable (PureSource G x) := by
+  unfold PureSource
+  infer_instance
 
 @[expose] def pureOpposite (G : CubeSubgraph 9) (x : Fin 9 → Bool) : Fin 9 → Bool :=
   faceTranslate x (exteriorDirs G x)
@@ -3358,7 +3382,7 @@ theorem faceTranslate_triple (x : Fin 9 → Bool) (a b c : Fin 9)
 theorem pureOpposite_geometry (G : CubeSubgraph 9) (hcard : G.S.card = 242)
     (x : Fin 9 → Bool) (hx : PureSource G x) :
     pureOpposite G x ∈ G.Y ∧
-    exteriorDirs G x ⊆ snakeDirs G (pureOpposite G x) \\ activeDirs G (pureOpposite G x) ∧
+    exteriorDirs G x ⊆ snakeDirs G (pureOpposite G x) \ activeDirs G (pureOpposite G x) ∧
     G.yDeg (pureOpposite G x) ≤ 6 ∧
     faceTranslate (pureOpposite G x) (exteriorDirs G x) = x := by
   obtain ⟨a,b,c,hab,hac,hbc,hD⟩ := pure_dirs_triple G x hx.2.1
@@ -3386,11 +3410,11 @@ theorem faceTranslate_exchange (y : Fin 9 → Bool) (A B : Finset (Fin 9))
   by_cases hki : k = i
   · subst k
     have hij : i ≠ j := fun h => hj (h ▸ hi)
-    simp [hB,faceTranslate,flip,hi,hij]
+    simp [hB,faceTranslate,LeapsInBounds.Proofs.HypercubeShell.flip,hi,hij]
   by_cases hkj : k = j
   · subst k
-    simp [hB,faceTranslate,flip,hj,hki]
-  · simp [hB,faceTranslate,flip,hki,hkj]
+    simp [hB,faceTranslate,LeapsInBounds.Proofs.HypercubeShell.flip,hj,hki]
+  · simp [hB,faceTranslate,LeapsInBounds.Proofs.HypercubeShell.flip,hki,hkj]
 
 /-- Actual four-set overlap: three pure source triples in the same
     four-set would give two Y laterals at a pure source's S base. -/
@@ -3406,10 +3430,10 @@ theorem pure_four_overlap (G : CubeSubgraph 9) (y : Fin 9 → Bool)
   · obtain ⟨A,hA⟩ := hR
     have hAt := hT A (Finset.mem_filter.mp hA).1
     have hAB := (Finset.mem_filter.mp hA).2
-    have hdiff : (B \\ A).card = 1 := by
+    have hdiff : (B \ A).card = 1 := by
       rw [Finset.card_sdiff_of_subset hAB,hB,hAt.1]
     obtain ⟨j,hj⟩ := Finset.card_eq_one.mp hdiff
-    have hjm : j ∈ B \\ A := by rw [hj]; simp
+    have hjm : j ∈ B \ A := by rw [hj]; simp
     have hjB := (Finset.mem_sdiff.mp hjm).1
     have hjA := (Finset.mem_sdiff.mp hjm).2
     have hBeq : B = insert j A := by
@@ -3418,7 +3442,7 @@ theorem pure_four_overlap (G : CubeSubgraph 9) (y : Fin 9 → Bool)
       · intro hk
         by_cases hkA : k ∈ A
         · exact Finset.mem_insert_of_mem hkA
-        · have hk' : k ∈ B \\ A := Finset.mem_sdiff.mpr ⟨hk,hkA⟩
+        · have hk' : k ∈ B \ A := Finset.mem_sdiff.mpr ⟨hk,hkA⟩
           rw [hj,Finset.mem_singleton] at hk'
           exact Finset.mem_insert.mpr (Or.inl hk')
       · intro hk
@@ -3439,10 +3463,10 @@ theorem pure_four_overlap (G : CubeSubgraph 9) (y : Fin 9 → Bool)
       have hCA := (Finset.mem_erase.mp hC).1
       have hCr := Finset.mem_filter.mp (Finset.mem_erase.mp hC).2
       have hCt := hT C hCr.1
-      have hcd : (B \\ C).card = 1 := by
+      have hcd : (B \ C).card = 1 := by
         rw [Finset.card_sdiff_of_subset hCr.2,hB,hCt.1]
       obtain ⟨i,hi⟩ := Finset.card_eq_one.mp hcd
-      have him : i ∈ B \\ C := by rw [hi]; simp
+      have him : i ∈ B \ C := by rw [hi]; simp
       have hiB := (Finset.mem_sdiff.mp him).1
       have hiC := (Finset.mem_sdiff.mp him).2
       have hCe : C = B.erase i := by
@@ -3453,7 +3477,7 @@ theorem pure_four_overlap (G : CubeSubgraph 9) (y : Fin 9 → Bool)
         · intro hk
           obtain ⟨hne,hkB⟩ := Finset.mem_erase.mp hk
           by_contra hkC
-          have hh : k ∈ B \\ C := Finset.mem_sdiff.mpr ⟨hkB,hkC⟩
+          have hh : k ∈ B \ C := Finset.mem_sdiff.mpr ⟨hkB,hkC⟩
           rw [hi,Finset.mem_singleton] at hh
           exact hne hh
       have hiA : i ∈ A := by
@@ -3486,12 +3510,12 @@ theorem pure_four_overlap (G : CubeSubgraph 9) (y : Fin 9 → Bool)
 theorem pure_fibre_card (G : CubeSubgraph 9) (hcard : G.S.card = 242)
     (y : Fin 9 → Bool) (hy : 4 ≤ G.yDeg y) :
     let O := G.Y.filter (fun x => PureSource G x ∧ pureOpposite G x = y)
-    let D := snakeDirs G y \\ activeDirs G y
+    let D := snakeDirs G y \ activeDirs G y
     O.card ≤ if D.card = 3 then 1 else if D.card = 4 then 2
       else if D.card = 5 then 5 else 0 := by
   classical
   let O := G.Y.filter (fun x => PureSource G x ∧ pureOpposite G x = y)
-  let D := snakeDirs G y \\ activeDirs G y
+  let D := snakeDirs G y \ activeDirs G y
   let T := O.image (exteriorDirs G)
   have hspec : ∀ x ∈ O, PureSource G x ∧ pureOpposite G x = y :=
     fun x hx => (Finset.mem_filter.mp hx).2
@@ -3817,18 +3841,19 @@ theorem pure_column_hits_le_two (G : CubeSubgraph 9) (hcard : G.S.card = 242)
   let A := D.filter (fun i => F (F x j) i ∈ G.S)
   let B := D.filter (fun i => F (F x j) i ∈ G.Y)
   have hb : B.card = 1 := pure_base_laterals G x hx.1 hx.2.1 hx.2.2.1 hx.2.2.2.1 j hj
-  have hEq : A = D \\ B := by
+  have hEq : A = D \ B := by
     ext i
     simp [A,B,G.mem_Y]
   have ha : A.card = 2 := by
-    rw [hEq,Finset.card_sdiff_of_subset (Finset.filter_subset _ _),hb]
+    have hBsub : B ⊆ D := Finset.filter_subset _ _
+    rw [hEq,Finset.card_sdiff_of_subset hBsub,hb]
     change G.yDeg x - 1 = 2
     rw [hx.2.1]
   have hsub : pureColumnHits G x j ⊆ A := by
     intro i hi
     exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hi).1,
       (pure_column_hit_spec G hcard x hx j hj i hi).1⟩
-  exact (Finset.card_le_card hsub).trans (by omega)
+  exact (Finset.card_le_card hsub).trans ha.le
 
 @[expose] def pureDoubleCols (G : CubeSubgraph 9) (x : Fin 9 → Bool) : Finset (Fin 9) :=
   (snakeDirs G x).filter (fun j => (pureColumnHits G x j).card = 2)
@@ -3848,9 +3873,11 @@ theorem pure_double_cols_le_two (p : Fin 242 → Fin 9 → Bool)
   let ix := fun w : Fin 9 → Bool => (prefixIndex p w).val
   let D := I.image (fun i => ix (F y i))
   have hcard : G.S.card = 242 := CubeSubgraph.ofSnake_card hp (by decide)
-  have hys := (pureOpposite_geometry G hcard x hx).2.1
-  have hS : ∀ i ∈ I, F y i ∈ G.S :=
-    fun i hi => (Finset.mem_filter.mp (Finset.mem_sdiff.mp (hys hi)).1).2
+  have hys : I ⊆ snakeDirs G y \ activeDirs G y := (pureOpposite_geometry G hcard x hx).2.1
+  have hS : ∀ i ∈ I, F y i ∈ G.S := by
+    intro i hi
+    have hm : i ∈ snakeDirs G y := (Finset.mem_sdiff.mp (hys hi)).1
+    exact (Finset.mem_filter.mp hm).2
   have hIinj : Set.InjOn (fun i => ix (F y i)) ↑I := by
     intro i hi j hj h
     apply flip_inj_coord (v := y)
@@ -3941,8 +3968,10 @@ theorem pure_diagonal_row (G : CubeSubgraph 9) (hcard : G.S.card = 242)
   classical
   let y := pureOpposite G x
   let v := F y i
-  have hv : v ∈ G.S :=
-    (Finset.mem_filter.mp (Finset.mem_sdiff.mp ((pureOpposite_geometry G hcard x hx).2.1 hi)).1).2
+  have hsub : exteriorDirs G x ⊆ snakeDirs G y \ activeDirs G y :=
+    (pureOpposite_geometry G hcard x hx).2.1
+  have hvdir : i ∈ snakeDirs G y := (Finset.mem_sdiff.mp (hsub hi)).1
+  have hv : v ∈ G.S := (Finset.mem_filter.mp hvdir).2
   have heq : (snakeDirs G x).filter (fun j => F v j ∈ G.S) = snakeDirs G v := by
     ext j
     constructor
@@ -4000,12 +4029,15 @@ theorem pure_column_incidence (p : Fin 242 → Fin 9 → Bool)
       (H.card : Int) + (C.card : Int) := by
     change _ = ((J.filter (fun j => 0 < (pureColumnHits G x j).card)).card : Int) +
       ((J.filter (fun j => (pureColumnHits G x j).card = 2)).card : Int)
-    rw [← incidence_indicator,← incidence_indicator,← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
-    intro j hj
-    have h := pure_column_hits_le_two G hcard x hx j hj
-    by_cases h0 : 0 < (pureColumnHits G x j).card <;>
-      by_cases h2 : (pureColumnHits G x j).card = 2 <;> simp [h0,h2] <;> omega
+    calc
+      _ = ∑ j ∈ J, ((if 0 < (pureColumnHits G x j).card then (1 : Int) else 0) +
+          (if (pureColumnHits G x j).card = 2 then (1 : Int) else 0)) := by
+        apply Finset.sum_congr rfl
+        intro j hj
+        have h := pure_column_hits_le_two G hcard x hx j hj
+        by_cases h0 : 0 < (pureColumnHits G x j).card <;>
+          by_cases h2 : (pureColumnHits G x j).card = 2 <;> simp only [h0,h2,if_true,if_false] <;> omega
+      _ = _ := by rw [Finset.sum_add_distrib,incidence_indicator,incidence_indicator]
   change H.card + C.card + E.card = 6
   omega
 
@@ -4194,6 +4226,7 @@ theorem pure_exception_recovery (p : Fin 242 → Fin 9 → Bool)
   let ix := fun v : Fin 9 → Bool => (prefixIndex p v).val
   have hcard : G.S.card = 242 := CubeSubgraph.ofSnake_card hp (by decide)
   have hE := ((pure_target_counts p hp x hx).2.2 hr).1
+  change (pureEndDirs G x).card = 1 at hE
   obtain ⟨a,ha⟩ := Finset.card_pos.mp (show 0 < (pureEndDirs G x).card by omega)
   have haI := (Finset.mem_filter.mp ha).1
   have haE := (Finset.mem_filter.mp ha).2
@@ -4319,8 +4352,6 @@ theorem pure_exception_card (p : Fin 242 → Fin 9 → Bool)
 
 theorem closureBudget_nonneg (m : Int) : 0 ≤ closureBudget m := by
   unfold closureBudget
-  split <;> try omega
-  split <;> try omega
   split <;> omega
 
 theorem actualClosureCap_nonneg (G : CubeSubgraph 9) (y : Fin 9 → Bool) :
@@ -4349,7 +4380,7 @@ theorem pure_regular_fibre_bound (p : Fin 242 → Fin 9 → Bool)
   let R := G.Y.filter (fun x => PureSource G x ∧ 4 ≤ G.yDeg (pureOpposite G x))
   let V := R.filter (fun x => pureOpposite G x = y)
   let O := G.Y.filter (fun x => PureSource G x ∧ pureOpposite G x = y)
-  let D := snakeDirs G y \\ activeDirs G y
+  let D := snakeDirs G y \ activeDirs G y
   let q := (G.rCount y : Int)
   let m := if q == 0 then 9-(G.yDeg y : Int) else max 0 (8-(G.yDeg y : Int)-q)
   have hcard : G.S.card = 242 := CubeSubgraph.ofSnake_card hp (by decide)
@@ -4421,9 +4452,10 @@ theorem actualClosure_sum (p : Fin 242 → Fin 9 → Bool)
       · exact ⟨hY,hP⟩
     · rintro ⟨hY,hP⟩
       have hr := (pure_target_counts p hp x hP).1
+      change 3 ≤ G.yDeg (f x) at hr
       by_cases h4 : 4 ≤ G.yDeg (f x)
       · exact Or.inl ⟨hY,hP,h4⟩
-      · exact Or.inr ⟨hY,hP,by dsimp [f] at h4; omega⟩
+      · exact Or.inr ⟨hY,hP,by change G.yDeg (f x) = 3; omega⟩
   have hsplit : P.card = R.card + E.card := by
     rw [← hunion,Finset.card_union_of_disjoint hdis]
   have hE : E.card ≤ 2 := pure_exception_card p hp
@@ -4436,7 +4468,9 @@ theorem actualClosure_sum (p : Fin 242 → Fin 9 → Bool)
       ∑ y ∈ G.Y, actualClosureCap G y := by
     apply Finset.sum_le_sum
     intro y _
-    exact pure_regular_fibre_bound p hp y
+    have hb := pure_regular_fibre_bound p hp y
+    change ((R.filter (fun x => f x = y)).card : Int) ≤ actualClosureCap G y at hb
+    exact hb
   rw [htr] at hcap
   have hpoint : ∀ x ∈ G.Y, actualClosure G x =
       (if PureSource G x then (1 : Int) else 0) - actualClosureCap G x := by
