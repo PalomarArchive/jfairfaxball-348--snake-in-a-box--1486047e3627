@@ -3626,7 +3626,7 @@ theorem prefixIndex_ne (p : Fin 242 → Fin 9 → Bool)
 /-- A double-hit column gives a six-edge monotone path in snake indices;
     the base is exactly the midpoint.  The two hits force their own
     laterals, so no assumption about a column forest is used here. -/
-theorem pure_double_column_path (p : Fin 242 → Fin 9 → Bool)
+theorem pure_double_column_path_full (p : Fin 242 → Fin 9 → Bool)
     (hp : IsSnake (L := 241) p) (x : Fin 9 → Bool)
     (a b c j : Fin 9) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
     (hja : j ≠ a) (hjb : j ≠ b) (hjc : j ≠ c)
@@ -3638,8 +3638,14 @@ theorem pure_double_column_path (p : Fin 242 → Fin 9 → Bool)
     let u := F (F x b) c
     let v := F (F x a) c
     let m := F x j
-    (ix u+3=ix m ∧ ix m+3=ix v) ∨
-    (ix v+3=ix m ∧ ix m+3=ix u) := by
+    let u1 := F u j
+    let u2 := F m b
+    let v1 := F v j
+    let v2 := F m a
+    (ix u+1=ix u1 ∧ ix u1+1=ix u2 ∧ ix u2+1=ix m ∧
+      ix m+1=ix v2 ∧ ix v2+1=ix v1 ∧ ix v1+1=ix v) ∨
+    (ix u1+1=ix u ∧ ix u2+1=ix u1 ∧ ix m+1=ix u2 ∧
+      ix v2+1=ix m ∧ ix v1+1=ix v2 ∧ ix v+1=ix v1) := by
   classical
   let G := CubeSubgraph.ofSnake hp (by decide)
   let u := F (F x b) c
@@ -3711,7 +3717,24 @@ theorem pure_double_column_path (p : Fin 242 → Fin 9 → Bool)
     (prefixIndex_ne p hp u2 v2 hu2 hv2 h24)
     (prefixIndex_ne p hp m v1 hm hv1 h35)
     (prefixIndex_ne p hp v2 v hv2 hv h46)
-  change (ix u+3=ix m ∧ ix m+3=ix v) ∨ (ix v+3=ix m ∧ ix m+3=ix u)
+  exact h
+
+theorem pure_double_column_path (p : Fin 242 → Fin 9 → Bool)
+    (hp : IsSnake (L := 241) p) (x : Fin 9 → Bool)
+    (a b c j : Fin 9) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
+    (hja : j ≠ a) (hjb : j ≠ b) (hjc : j ≠ c)
+    (hx : PureSource (CubeSubgraph.ofSnake hp (by decide)) x)
+    (hD : exteriorDirs (CubeSubgraph.ofSnake hp (by decide)) x = {a,b,c})
+    (ha : F (F (F x b) c) j ∈ (CubeSubgraph.ofSnake hp (by decide)).S)
+    (hb : F (F (F x a) c) j ∈ (CubeSubgraph.ofSnake hp (by decide)).S) :
+    let ix := fun v : Fin 9 → Bool => (prefixIndex p v).val
+    let u := F (F x b) c
+    let v := F (F x a) c
+    let m := F x j
+    (ix u+3=ix m ∧ ix m+3=ix v) ∨
+    (ix v+3=ix m ∧ ix m+3=ix u) := by
+  have h := pure_double_column_path_full p hp x a b c j hab hac hbc hja hjb hjc hx hD ha hb
+  dsimp only at h ⊢
   omega
 
 #print axioms pure_hit_own_lateral
@@ -4029,5 +4052,125 @@ theorem pure_target_counts (p : Fin 242 → Fin 9 → Bool)
 #print axioms pure_diagonal_row
 #print axioms pure_column_incidence
 #print axioms pure_target_counts
+
+
+/-- Any given pair of distinct hits in a column determines its midpoint
+    by the two diagonal path indices. -/
+theorem pure_pair_midpoint (p : Fin 242 → Fin 9 → Bool)
+    (hp : IsSnake (L := 241) p) (x : Fin 9 → Bool)
+    (hx : PureSource (CubeSubgraph.ofSnake hp (by decide)) x)
+    (j a b : Fin 9) (hj : j ∈ snakeDirs (CubeSubgraph.ofSnake hp (by decide)) x)
+    (ha : a ∈ pureColumnHits (CubeSubgraph.ofSnake hp (by decide)) x j)
+    (hb : b ∈ pureColumnHits (CubeSubgraph.ofSnake hp (by decide)) x j) (hab : a ≠ b) :
+    let G := CubeSubgraph.ofSnake hp (by decide)
+    let y := pureOpposite G x
+    let ix := fun v : Fin 9 → Bool => (prefixIndex p v).val
+    (ix (F y a)+3=ix (F x j) ∧ ix (F x j)+3=ix (F y b)) ∨
+    (ix (F y b)+3=ix (F x j) ∧ ix (F x j)+3=ix (F y a)) := by
+  classical
+  let G := CubeSubgraph.ofSnake hp (by decide)
+  let y := pureOpposite G x
+  let ix := fun v : Fin 9 → Bool => (prefixIndex p v).val
+  have haI := (Finset.mem_filter.mp ha).1
+  have hbI := (Finset.mem_filter.mp hb).1
+  obtain ⟨c,hac,hbc,hD⟩ := pure_dirs_pair_complete G x hx.2.1 a b haI hbI hab
+  have hcI : c ∈ exteriorDirs G x := by rw [hD]; simp
+  have hnot : j ∉ exteriorDirs G x :=
+    fun hh => (Finset.disjoint_left.mp (directional_partition G x).1) hj hh
+  have hja : j ≠ a := fun h => hnot (h.symm ▸ haI)
+  have hjb : j ≠ b := fun h => hnot (h.symm ▸ hbI)
+  have hjc : j ≠ c := fun h => hnot (h.symm ▸ hcI)
+  have hda : F y a = F (F x b) c := pureOpposite_diagonal G x a b c hab hac hbc hD
+  have hDba : exteriorDirs G x = {b,a,c} := by
+    rw [hD]; ext i; simp only [Finset.mem_insert,Finset.mem_singleton]; tauto
+  have hdb : F y b = F (F x a) c := pureOpposite_diagonal G x b a c hab.symm hbc hac hDba
+  have hha := (Finset.mem_filter.mp ha).2
+  have hhb := (Finset.mem_filter.mp hb).2
+  change F (F y a) j ∈ G.S at hha
+  change F (F y b) j ∈ G.S at hhb
+  rw [hda] at hha
+  rw [hdb] at hhb
+  change (ix (F y a)+3=ix (F x j) ∧ ix (F x j)+3=ix (F y b)) ∨
+    (ix (F y b)+3=ix (F x j) ∧ ix (F x j)+3=ix (F y a))
+  rw [hda,hdb]
+  exact pure_double_column_path p hp x a b c j hab hac hbc hja hjb hjc hx hD hha hhb
+
+/-- If the opposite has degree three, its unique endpoint diagonal must
+    occur in some double column. Otherwise both double columns have
+    identical diagonal endpoints and hence the same midpoint index. -/
+theorem pure_endpoint_hits_double (p : Fin 242 → Fin 9 → Bool)
+    (hp : IsSnake (L := 241) p) (x : Fin 9 → Bool)
+    (hx : PureSource (CubeSubgraph.ofSnake hp (by decide)) x)
+    (hr : (CubeSubgraph.ofSnake hp (by decide)).yDeg
+      (pureOpposite (CubeSubgraph.ofSnake hp (by decide)) x) = 3)
+    (e : Fin 9) (he : e ∈ pureEndDirs (CubeSubgraph.ofSnake hp (by decide)) x) :
+    ∃ j ∈ pureDoubleCols (CubeSubgraph.ofSnake hp (by decide)) x,
+      e ∈ pureColumnHits (CubeSubgraph.ofSnake hp (by decide)) x j := by
+  classical
+  let G := CubeSubgraph.ofSnake hp (by decide)
+  let I := exteriorDirs G x
+  let C := pureDoubleCols G x
+  let ix := fun v : Fin 9 → Bool => (prefixIndex p v).val
+  have heI : e ∈ I := (Finset.mem_filter.mp he).1
+  have hI : I.card = 3 := (exteriorDirs_card G x).trans hx.2.1
+  have hc : C.card = 2 := ((pure_target_counts p hp x hx).2.2 hr).2.1
+  obtain ⟨j,k,hjk,hC⟩ := Finset.card_eq_two.mp hc
+  have hj : j ∈ C := by rw [hC]; simp
+  have hk : k ∈ C := by rw [hC]; simp
+  by_contra hn
+  have hrow : ∀ l ∈ C, pureColumnHits G x l = I.erase e := by
+    intro l hl
+    apply Finset.eq_of_subset_of_card_le
+    · intro i hi
+      exact Finset.mem_erase.mpr ⟨fun h => hn ⟨l,hl,h ▸ hi⟩,(Finset.mem_filter.mp hi).1⟩
+    · rw [Finset.card_erase_of_mem heI,hI,(Finset.mem_filter.mp hl).2]
+  obtain ⟨a,b,hab,hAB⟩ := Finset.card_eq_two.mp (Finset.mem_filter.mp hj).2
+  have ha : a ∈ pureColumnHits G x j := by rw [hAB]; simp
+  have hb : b ∈ pureColumnHits G x j := by rw [hAB]; simp
+  have heq : pureColumnHits G x j = pureColumnHits G x k := (hrow j hj).trans (hrow k hk).symm
+  have ha' : a ∈ pureColumnHits G x k := heq ▸ ha
+  have hb' : b ∈ pureColumnHits G x k := heq ▸ hb
+  have hjS := (Finset.mem_filter.mp hj).1
+  have hkS := (Finset.mem_filter.mp hk).1
+  have h1 := pure_pair_midpoint p hp x hx j a b hjS ha hb hab
+  have h2 := pure_pair_midpoint p hp x hx k a b hkS ha' hb' hab
+  have hmid : ix (F x j) = ix (F x k) := by
+    change (ix (F (pureOpposite G x) a)+3=ix (F x j) ∧ ix (F x j)+3=ix (F (pureOpposite G x) b)) ∨
+      (ix (F (pureOpposite G x) b)+3=ix (F x j) ∧ ix (F x j)+3=ix (F (pureOpposite G x) a)) at h1
+    change (ix (F (pureOpposite G x) a)+3=ix (F x k) ∧ ix (F x k)+3=ix (F (pureOpposite G x) b)) ∨
+      (ix (F (pureOpposite G x) b)+3=ix (F x k) ∧ ix (F x k)+3=ix (F (pureOpposite G x) a)) at h2
+    omega
+  have hsame : F x j = F x k := by
+    by_contra hne
+    exact prefixIndex_ne p hp _ _ (Finset.mem_filter.mp hjS).2 (Finset.mem_filter.mp hkS).2 hne hmid
+  exact hjk (flip_inj_coord hsame)
+
+/-- The recovery relation uses only the endpoint and the second and
+    third steps from it, so each endpoint can recover at most one source. -/
+def RecoveredAt (p : Fin 242 → Fin 9 → Bool) (e x : Fin 9 → Bool) : Prop :=
+  ∃ b c : Fin 9, x = F (F e c) b ∧
+    ((e = p 0 ∧ F (p 1) c = p 2 ∧ F (p 2) b = p 3) ∨
+      (e = p 241 ∧ F (p 240) c = p 239 ∧ F (p 239) b = p 238))
+
+theorem recoveredAt_unique (p : Fin 242 → Fin 9 → Bool)
+    (hp : IsSnake (L := 241) p) (e x z : Fin 9 → Bool)
+    (hx : RecoveredAt p e x) (hz : RecoveredAt p e z) : x = z := by
+  obtain ⟨b,c,hx,hL | hR⟩ := hx
+  · obtain ⟨b',c',hz,hL' | hR'⟩ := hz
+    · have hc := flip_inj_coord (hL.2.1.trans hL'.2.1.symm)
+      have hb := flip_inj_coord (hL.2.2.trans hL'.2.2.symm)
+      rw [hx,hz,hc,hb]
+    · have he := hp.1 (hL.1.symm.trans hR'.1)
+      exact ((by decide : (0 : Fin 242) ≠ 241) he).elim
+  · obtain ⟨b',c',hz,hL' | hR'⟩ := hz
+    · have he := hp.1 (hL'.1.symm.trans hR.1)
+      exact ((by decide : (0 : Fin 242) ≠ 241) he).elim
+    · have hc := flip_inj_coord (hR.2.1.trans hR'.2.1.symm)
+      have hb := flip_inj_coord (hR.2.2.trans hR'.2.2.symm)
+      rw [hx,hz,hc,hb]
+
+#print axioms pure_pair_midpoint
+#print axioms pure_endpoint_hits_double
+#print axioms recoveredAt_unique
 
 end Snake240
