@@ -1837,9 +1837,9 @@ theorem marked_B_profile (G : CubeSubgraph 9) (hcard : G.S.card = 242)
   subst b
   exact ⟨ht,hK⟩
 
+set_option maxHeartbeats 2000000 in
 /-- Actual local admissibility, including the ordinary and special r=2
     profile filters. No hypothesis of localOK is assumed. -/
-set_option maxHeartbeats 2000000 in
 theorem actual_localOK (G : CubeSubgraph 9) (hcard : G.S.card = 242)
     (hsnake : G.isSnake = true) (x : Fin 9 → Bool) (hx : x ∈ G.Y) :
     localOK (G.yDeg x) (actualProfile G x) (G.eps1 x : Int)
@@ -2048,7 +2048,7 @@ theorem no242_of_structural_sums (p : Fin 242 → Fin 9 → Bool)
   unfold gap at hg
   dsimp only at hg
   simpa only [actualA,actualU,actualZ,actualB33,actualG1,actualG2,actualG3,
-    actualG4,actualG5,actualClosure,I] using (sub_nonneg.mp hg)
+    actualG4,actualG5,actualClosure,I,Int.ofNat_eq_coe] using (sub_nonneg.mp hg)
 
 #print axioms actual_gap_from_batch
 #print axioms actual_A_sum
