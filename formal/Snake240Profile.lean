@@ -1458,4 +1458,282 @@ theorem actual_interval_cut (G : CubeSubgraph 9) (a b : Nat) :
 #print axioms classMass_global_reverse
 #print axioms actual_interval_cut
 
+/- S020: marked degree-two exclusion and pure triple-family capacity. -/
+
+theorem base_S_dirs_subset (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (hx : x ∈ G.Y) (hq : G.rCount x = 0) (j : Fin 9) (hj : j ∈ snakeDirs G x) :
+    snakeDirs G (F x j) ⊆ exteriorDirs G x := by
+  intro i hi
+  have hjS := (Finset.mem_filter.mp hj).2
+  have hiS := (Finset.mem_filter.mp hi).2
+  apply Finset.mem_filter.mpr
+  refine ⟨Finset.mem_univ _,G.mem_Y.mpr ?_⟩
+  intro hs
+  by_cases hij : i = j
+  · subst i
+    rw [flip_self] at hiS
+    exact G.mem_Y.mp hx hiS
+  · have hm : (j,i) ∈ Finset.univ.filter (fun p : Fin 9 × Fin 9 =>
+      p.1 ≠ p.2 ∧ F x p.1 ∈ G.S ∧ F x p.2 ∈ G.S ∧
+      F (F x p.1) p.2 ∈ G.S) :=
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _,(fun h => hij h.symm),hjS,hs,hiS⟩
+    have hp := Finset.card_pos.mpr ⟨(j,i),hm⟩
+    change 0 < G.twoR x at hp
+    have ht := G.two_mul_rCount x
+    omega
+
+theorem endpoint_neighbor_unique (G : CubeSubgraph 9) (v w z : Fin 9 → Bool)
+    (hv : v ∈ G.E0) (hw : w ∈ G.S) (hz : z ∈ G.S)
+    (hvw : Adj v w) (hvz : Adj v z) : w = z := by
+  have hdeg := G.deg_eq v (G.E0_sub hv)
+  simp [hv] at hdeg
+  have hc : (G.S.filter (Adj v)).card ≤ 1 := by omega
+  exact Finset.card_le_one.mp hc w (Finset.mem_filter.mpr ⟨hw,hvw⟩)
+    z (Finset.mem_filter.mpr ⟨hz,hvz⟩)
+
+/-- A connected induced path cannot have two endpoint vertices linked by
+    a four-vertex S chain unless its whole vertex set is of size at most four. -/
+theorem endpoint_chain_four (G : CubeSubgraph 9) (a b c d : Fin 9 → Bool)
+    (ha : a ∈ G.E0) (hd : d ∈ G.E0) (hb : b ∈ G.S) (hc : c ∈ G.S)
+    (hab : Adj a b) (hbc : Adj b c) (hcd : Adj c d)
+    (hac : a ≠ c) (hbd : b ≠ d) : G.S.card ≤ 4 := by
+  classical
+  let T : Finset (Fin 9 → Bool) := {a,b,c,d}
+  have ha' : a ∈ T := by simp [T]
+  have hb' : b ∈ T := by simp [T]
+  have hc' : c ∈ T := by simp [T]
+  have hd' : d ∈ T := by simp [T]
+  have hTS : T ⊆ G.S := by
+    intro u hu
+    simp only [T,Finset.mem_insert,Finset.mem_singleton] at hu
+    rcases hu with rfl | rfl | rfl | rfl
+    · exact G.E0_sub ha
+    · exact hb
+    · exact hc
+    · exact G.E0_sub hd
+  have hclosed : ∀ u ∈ T, ∀ v ∈ G.S, Adj u v → v ∈ T := by
+    intro u hu v hv hadj
+    simp only [T,Finset.mem_insert,Finset.mem_singleton] at hu
+    rcases hu with rfl | rfl | rfl | rfl
+    · have he := endpoint_neighbor_unique G a b v ha hb hv hab hadj
+      exact he ▸ hb'
+    · exact G.all_nbrs_in_of_two_nbrs hTS hb ha' hc' hac
+        (adj_symm.mpr hab) hbc v hv hadj
+    · exact G.all_nbrs_in_of_two_nbrs hTS hc hb' hd' hbd
+        (adj_symm.mpr hbc) hcd v hv hadj
+    · have he := endpoint_neighbor_unique G d c v hd hc hv (adj_symm.mpr hcd) hadj
+      exact he ▸ hc'
+  have heq := G.connected T hTS ⟨a,ha'⟩ hclosed
+  have h1 := Finset.card_insert_le a ({b,c,d} : Finset (Fin 9 → Bool))
+  have h2 := Finset.card_insert_le b ({c,d} : Finset (Fin 9 → Bool))
+  have h3 := Finset.card_insert_le c ({d} : Finset (Fin 9 → Bool))
+  simp only [Finset.card_singleton] at h3
+  change T.card ≤ _ at h1
+  rw [heq] at h1
+  omega
+
+/-- Marked r=2,q=0 sites necessarily have an exterior opposite corner.
+    The proof also yields its degree >=8 and the (2,3) companions. -/
+theorem marked_degreeTwo_geometry (G : CubeSubgraph 9) (hcard : G.S.card = 242)
+    (x : Fin 9 → Bool) (hx : x ∈ G.Y) (hr : G.yDeg x = 2)
+    (he : G.eps1 x = 1) (hq : G.rCount x = 0) :
+    ∃ a b : Fin 9, a ≠ b ∧ exteriorDirs G x = {a,b} ∧
+      F (F x a) b ∈ G.Y ∧ 8 ≤ G.yDeg (F (F x a) b) ∧ squareCount G x = 1 ∧
+      G.yDeg (F x a) + G.yDeg (F x b) = 5 ∧
+      2 ≤ G.yDeg (F x a) ∧ 2 ≤ G.yDeg (F x b) := by
+  classical
+  let D := exteriorDirs G x
+  have hDc : D.card = 2 := by rw [show D.card = G.yDeg x from exteriorDirs_card G x,hr]
+  obtain ⟨a,b,hab,hD⟩ := Finset.card_eq_two.mp hDc
+  let c := F (F x a) b
+  have haY : F x a ∈ G.Y := by
+    have hm : a ∈ D := by simp [hD]
+    exact (Finset.mem_filter.mp hm).2
+  have hbY : F x b ∈ G.Y := by
+    have hm : b ∈ D := by simp [hD]
+    exact (Finset.mem_filter.mp hm).2
+  let E := Finset.univ.filter (fun j : Fin 9 => F x j ∈ G.E0)
+  have hEc : E.card = 1 := he
+  obtain ⟨j0,hE⟩ := Finset.card_eq_one.mp hEc
+  have h0E : F x j0 ∈ G.E0 := by
+    have hm : j0 ∈ E := by simp [hE]
+    exact (Finset.mem_filter.mp hm).2
+  have h0S := G.E0_sub h0E
+  have h0a : j0 ≠ a := fun h => G.mem_Y.mp haY (h ▸ h0S)
+  have h0b : j0 ≠ b := fun h => G.mem_Y.mp hbY (h ▸ h0S)
+  have h0J : j0 ∈ snakeDirs G x := Finset.mem_filter.mpr ⟨Finset.mem_univ _,h0S⟩
+  have h0nb : (snakeDirs G (F x j0)).card = 1 := by
+    rw [snakeDirs_card,G.sDeg_of_mem_S h0S]
+    simp [h0E]
+  have hca : F c a = F x b := by
+    dsimp [c]
+    rw [flip_comm (F x a) b a,flip_self]
+  have hcb : F c b = F x a := by simp [c,flip_self]
+  have htr : ∀ j, F c j = F (F (F x j) a) b := by
+    intro j
+    dsimp [c]
+    rw [flip_comm (F x a) b j,flip_comm x a j]
+  have hout : ∀ j : Fin 9, j ≠ j0 → F c j ∈ G.Y := by
+    intro j hj
+    by_cases hja : j = a
+    · simpa [hja,hca] using hbY
+    · by_cases hjb : j = b
+      · simpa [hjb,hcb] using haY
+      · have hjS : F x j ∈ G.S := by
+          by_contra hn
+          have hm : j ∈ D := Finset.mem_filter.mpr ⟨Finset.mem_univ _,G.mem_Y.mpr hn⟩
+          rw [hD] at hm
+          simp [hja,hjb] at hm
+        have hjJ : j ∈ snakeDirs G x := Finset.mem_filter.mpr ⟨Finset.mem_univ _,hjS⟩
+        have hE' : F x j ∉ G.E0 := by
+          intro he'
+          have hm : j ∈ E := Finset.mem_filter.mpr ⟨Finset.mem_univ _,he'⟩
+          rw [hE] at hm
+          exact hj (Finset.mem_singleton.mp hm)
+        have hsc : (snakeDirs G (F x j)).card = 2 := by
+          rw [snakeDirs_card,G.sDeg_of_mem_S hjS]
+          simp [hE']
+        have hsub := base_S_dirs_subset G x hx hq j hjJ
+        have heq : snakeDirs G (F x j) = D :=
+          Finset.eq_of_subset_of_card_le hsub (by omega)
+        have hal : F (F x j) a ∈ G.S := by
+          have hm : a ∈ snakeDirs G (F x j) := by rw [heq,hD]; simp
+          exact (Finset.mem_filter.mp hm).2
+        have hbl : F (F x j) b ∈ G.S := by
+          have hm : b ∈ snakeDirs G (F x j) := by rw [heq,hD]; simp
+          exact (Finset.mem_filter.mp hm).2
+        rw [htr]
+        exact G.mem_Y.mpr (G.no_four_cycle (by omega) hab hjS hal hbl)
+  have hcsub : snakeDirs G c ⊆ {j0} := by
+    intro j hj
+    apply Finset.mem_singleton.mpr
+    by_contra hn
+    exact G.mem_Y.mp (hout j hn) (Finset.mem_filter.mp hj).2
+  have hcs : G.sDeg c ≤ 1 := by
+    have h := Finset.card_le_card hcsub
+    rw [snakeDirs_card,Finset.card_singleton] at h
+    exact h
+  have hcY : c ∈ G.Y := by
+    apply G.mem_Y.mpr
+    intro hcS
+    have hcdeg := G.sDeg_of_mem_S hcS
+    have hcE : c ∈ G.E0 := by
+      by_contra h
+      simp [h] at hcdeg
+      omega
+    have hceq : snakeDirs G c = {j0} :=
+      Finset.eq_of_subset_of_card_le hcsub (by
+        rw [Finset.card_singleton,snakeDirs_card,hcdeg]
+        simp [hcE])
+    have hzS : F c j0 ∈ G.S := by
+      have hm : j0 ∈ snakeDirs G c := by rw [hceq]; simp
+      exact (Finset.mem_filter.mp hm).2
+    obtain ⟨i,hi⟩ := Finset.card_pos.mp (show 0 < (snakeDirs G (F x j0)).card by omega)
+    have hwS := (Finset.mem_filter.mp hi).2
+    have hiD : i ∈ D := base_S_dirs_subset G x hx hq j0 h0J hi
+    rw [hD] at hiD
+    simp only [Finset.mem_insert,Finset.mem_singleton] at hiD
+    have hwz : Adj (F (F x j0) i) (F c j0) := by
+      rw [htr]
+      rcases hiD with rfl | rfl
+      · exact adj_flip _ _
+      · rw [flip_comm (F x j0) a b]
+        exact adj_flip _ _
+    have hxne : x ≠ c := by
+      intro hn
+      have h := congrArg (fun v => F v b) hn
+      change F x b = F (F (F x a) b) b at h
+      rw [flip_self] at h
+      exact hab (flip_inj_coord h.symm)
+    have hne1 : F x j0 ≠ F c j0 := fun h => hxne (flip_inj_vert h)
+    have hne2 : F (F x j0) i ≠ c := by
+      intro h
+      have h0i : j0 ≠ i := by rcases hiD with rfl | rfl <;> assumption
+      have h' := flip_eq_flip_iff h0i hab h
+      rcases h' with h' | h'
+      · exact h0a h'.1
+      · exact h0b h'.1
+    have hsmall := endpoint_chain_four G (F x j0) (F (F x j0) i) (F c j0) c
+      h0E hcE hwS hzS (adj_flip _ _) hwz (adj_symm.mpr (adj_flip _ _)) hne1 hne2
+    omega
+  have hcdeg := G.sDeg_add_yDeg c
+  have htpos := (degreeTwo_corner_square G x hr a b hab haY hbY).mpr hcY
+  have htcap : 2*squareCount G x ≤ 2 := by
+    rw [← squarePorts_sum]
+    calc
+      _ ≤ ∑ _i ∈ D, (1 : Nat) := by
+        apply Finset.sum_le_sum
+        intro i hi
+        have ho := squarePorts_overlap G x i hx (Finset.mem_filter.mp hi).2
+        omega
+      _ = 2 := by simp [hDc]
+  have ht : squareCount G x = 1 := by omega
+  have hbal := actual_directional_balance G x hx
+  have hks := directional_ks G x
+  change ks (actualProfile G x) = ∑ i ∈ D, (G.yDeg (F x i) : Int) at hks
+  rw [hD] at hks
+  simp [hab] at hks
+  have hpa : a ∈ exteriorDirs G x := Finset.mem_filter.mpr ⟨Finset.mem_univ _,haY⟩
+  have hpb : b ∈ squarePorts G x a := Finset.mem_filter.mpr
+    ⟨Finset.mem_univ _,hab.symm,hbY,hcY⟩
+  have hl := squarePort_nonleaf G x a b hx hpa hpb
+  exact ⟨a,b,hab,hD,hcY,by omega,ht,by omega,hl.1,hl.2⟩
+
+/-- A family of three-sets on five available directions with at most two
+    triples per four-set has at most five members. Counting missing
+    directions avoids enumeration of source configurations. -/
+theorem triple_family_five_cap {α : Type*} [DecidableEq α]
+    (D : Finset α) (T : Finset (Finset α))
+    (hD : D.card = 5)
+    (hT : ∀ A ∈ T, A ⊆ D ∧ A.card = 3)
+    (hfour : ∀ B ⊆ D, B.card = 4 → (T.filter (fun A => A ⊆ B)).card ≤ 2) :
+    T.card ≤ 5 := by
+  classical
+  have hrow : ∀ i ∈ D, (T.filter (fun A => i ∉ A)).card ≤ 2 := by
+    intro i hi
+    have h4 : (D.erase i).card = 4 := by
+      have he := Finset.card_erase_add_one hi
+      omega
+    have hb := hfour (D.erase i) (Finset.erase_subset _ _) h4
+    have hEq : T.filter (fun A => i ∉ A) = T.filter (fun A => A ⊆ D.erase i) := by
+      ext A
+      simp only [Finset.mem_filter]
+      constructor
+      · rintro ⟨hA,hn⟩
+        exact ⟨hA,fun j hj => Finset.mem_erase.mpr
+          ⟨fun h => hn (h ▸ hj),(hT A hA).1 hj⟩⟩
+      · rintro ⟨hA,hs⟩
+        exact ⟨hA,fun h => (Finset.mem_erase.mp (hs h)).1 rfl⟩
+    rwa [hEq]
+  have hcol : ∀ A ∈ T, (D.filter (fun i => i ∉ A)).card = 2 := by
+    intro A hA
+    have hEq : D.filter (fun i => i ∉ A) = D \ A := by
+      ext i
+      simp
+    rw [hEq,Finset.card_sdiff_of_subset (hT A hA).1,hD,(hT A hA).2]
+  have hswap : (∑ i ∈ D, ((T.filter (fun A => i ∉ A)).card : Int)) =
+      ∑ A ∈ T, ((D.filter (fun i => i ∉ A)).card : Int) := by
+    simp_rw [← incidence_indicator]
+    exact Finset.sum_comm
+  have hupper : (∑ i ∈ D, ((T.filter (fun A => i ∉ A)).card : Int)) ≤ 10 := by
+    calc
+      _ ≤ ∑ _i ∈ D, (2 : Int) := by
+        apply Finset.sum_le_sum
+        intro i hi
+        exact_mod_cast hrow i hi
+      _ = 10 := by simp [hD,nsmul_eq_mul]
+  have hsum : (∑ A ∈ T, ((D.filter (fun i => i ∉ A)).card : Int)) = (T.card : Int)*2 := by
+    calc
+      _ = ∑ _A ∈ T, (2 : Int) := by
+        apply Finset.sum_congr rfl
+        intro A hA
+        exact_mod_cast hcol A hA
+      _ = _ := by simp [nsmul_eq_mul]
+  omega
+
+#print axioms base_S_dirs_subset
+#print axioms endpoint_chain_four
+#print axioms marked_degreeTwo_geometry
+#print axioms triple_family_five_cap
+
 end Snake240
