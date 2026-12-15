@@ -30,3 +30,7 @@
 
 ## S015 checkpoint (15 December 2026)
 S014 runs 49606860293 and 49606860391 succeeded at e8843204be3409642b376b8562966514b4faca91. The combination job kernel-checked rootBatch and universal_gap with permitted standard axioms; prefix and pooled first four moments passed Lake. S015 stages committed degree sources and Lake targets, fifth moment and conditional global sum bridges, pending fresh CI. Graph-to-profile geometry and complete headline remain open. See [S015](S015_OPERATION_GEOMETRY_BRIDGE.md) and NEXT.md. No new bound or external acceptance.
+
+
+## S016 checkpoint (15 December 2026)
+S015 run 49612575813 arithmetic succeeded (three exact checkers and generator byte equality); geometry failed in Moment/Sum after successful prefix and shell. S016 implementation d28dab0fd585ae22859df302a0cb72afc34cbf88 repairs those modules and stages endpoint parity, mark <=1 and non-isolated complement lemmas. Run 49613904081 pending final conclusions at closeout; no new proof declared kernel-certified. Index-based q cap and directional incidence proof route documented in [S016](S016_OPERATION_LOCAL_GEOMETRY.md). Full geometry and unconditional headline remain open; no external acceptance.

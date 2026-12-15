@@ -80,3 +80,7 @@ S003 <=243 survived a fresh proof audit. [S004](research/S004_OPERATION_INDEPEND
 
 ## S015 checkpoint
 S014 full arithmetic matrix and prefix/first four moments passed Lean at e8843204be3409642b376b8562966514b4faca91. S015 stages generated source integration and new moment and summation modules (pending CI); see [report](research/S015_OPERATION_GEOMETRY_BRIDGE.md) and [NEXT](NEXT.md). No unconditional theorem or external acceptance yet.
+
+
+## S016 checkpoint (15 December 2026)
+S015 run 49612575813 arithmetic succeeded (three exact checkers and generator byte equality); geometry failed in Moment/Sum after successful prefix and shell. S016 implementation d28dab0fd585ae22859df302a0cb72afc34cbf88 repairs those modules and stages endpoint parity, mark <=1 and non-isolated complement lemmas. Run 49613904081 pending final conclusions at closeout; no new proof declared kernel-certified. Index-based q cap and directional incidence proof route documented in [S016](research/S016_OPERATION_LOCAL_GEOMETRY.md). Full geometry and unconditional headline remain open; no external acceptance.
