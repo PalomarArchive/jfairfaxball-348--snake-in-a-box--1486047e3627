@@ -1,0 +1,38 @@
+name: S013 Lean arithmetic verification
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'formal/**'
+      - '.github/workflows/snake240-lean.yml'
+permissions:
+  contents: read
+jobs:
+  arithmetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reproduce independent exact checkers
+        run: |
+          node --version
+          python3 --version
+          node research/verification/verify_s009.js
+          python3 research/verification/verify_s009.py
+      - name: Install pinned Lean
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Kernel check finite arithmetic component
+        shell: bash
+        run: |
+          set -o pipefail
+          lean --version
+          lean formal/Snake240Arithmetic.lean 2>&1 | tee lean-arithmetic.log
+          if grep -E 'sorryAx|ofReduceBool|uses .sorry.' lean-arithmetic.log; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lean-arithmetic-log
+          path: lean-arithmetic.log
+          if-no-files-found: warn
