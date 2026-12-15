@@ -13,3 +13,8 @@ See [S003](S003_OPERATION_PARITY_LOCK.md) for full proofs, source provenance and
 - S004 matching: A<=2, F=B-D0+U, C+D0<=3 (zero for same-parity endpoints or endpoint distance >=5); paper-derived geometry.
 - S004 local potential: P(x)<=0 by 744 exact low-degree profiles and six algebraic high-degree maxima; sum P=278s-67716+8U-14A-8D0-10C. Exact-checker-backed derivation of s(9)<=242 edges; not Lean-certified or externally accepted. Supersedes S003 research upper bound.
 - S004 residual: at s=243 vertices, sum(-P)+8U=162+14A<=190. General odd-dimensional moment/corner inequality, companion geometry and joint fibre capacity are necessary conditions, not sufficiency.
+
+- S005 audit: S004 <=242 arithmetic independently rechecked (744 profiles, six high-degree maxima), geometry red-teamed without flaw found.
+- S005 marked B opposite degree >=8, companion capacities L20,L21,L30 and parity0 high-square cut Lh: paper-derived. Parity-specific moment and edge-balance identities for 243 vertices.
+- S005 <=241 edges: exact integer local dual checked in two implementations, 122714 profiles, margin 384611. Paper/computational proof pending independent geometry and formal review; not externally certified. See S005 report and verifier.
+- S005 opposite-parity frontier at 242 vertices: necessary residual <=498, parity-specific moments and D=3 versus D>=5 split. No exclusion of 241 edges.
