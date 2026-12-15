@@ -562,4 +562,266 @@ theorem actual_directional_balance (G : CubeSubgraph 9) (x : Fin 9 → Bool)
 #print axioms actual_directional_balance
 
 
+/- S020: ordinary admissibility; actual finite incidence geometry. -/
+
+/-- Complement directions whose far endpoint is not a leaf. -/
+@[expose] def nonleafDirs (G : CubeSubgraph 9) (x : Fin 9 → Bool) :=
+  (exteriorDirs G x).filter (fun i => 2 ≤ G.yDeg (F x i))
+
+theorem nonleafDirs_card (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (hx : x ∈ G.Y) :
+    ((nonleafDirs G x).card : Int) =
+      (G.yDeg x : Int) - count (actualProfile G x) 1 := by
+  classical
+  let D := exteriorDirs G x
+  let L := D.filter (fun i => G.yDeg (F x i) = 1)
+  have hpos : ∀ i ∈ D, 1 ≤ G.yDeg (F x i) := by
+    intro i hi
+    have hm : i ∈ exteriorDirs G (F x i) :=
+      Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa [flip_self] using hx⟩
+    rw [← exteriorDirs_card]
+    exact Finset.card_pos.mpr ⟨i, hm⟩
+  have hd : Disjoint (nonleafDirs G x) L := by
+    unfold nonleafDirs L D
+    rw [Finset.disjoint_filter]
+    intro i _ h h'
+    omega
+  have hu : nonleafDirs G x ∪ L = D := by
+    ext i
+    simp only [nonleafDirs, L, D, Finset.mem_union, Finset.mem_filter]
+    constructor
+    · rintro (⟨hi, _⟩ | ⟨hi, _⟩) <;> exact hi
+    · intro hi
+      have hp := hpos i hi
+      by_cases h : G.yDeg (F x i) = 1
+      · exact Or.inr ⟨hi,h⟩
+      · exact Or.inl ⟨hi,by omega⟩
+  have hc := Finset.card_union_of_disjoint hd
+  rw [hu] at hc
+  have hl := profile_count_directional G x 1
+  change count (actualProfile G x) 1 = (L.card : Int) at hl
+  rw [exteriorDirs_card] at hc
+  omega
+
+theorem squarePorts_subset_nonleaf (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (i : Fin 9) (hx : x ∈ G.Y) (hi : i ∈ exteriorDirs G x) :
+    squarePorts G x i ⊆ (nonleafDirs G x).erase i := by
+  intro j hj
+  have hp := (Finset.mem_filter.mp hj).2
+  exact Finset.mem_erase.mpr ⟨hp.1, Finset.mem_filter.mpr
+    ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,hp.2.1⟩,
+      (squarePort_nonleaf G x i j hx hi hj).2⟩⟩
+
+theorem squarePorts_leaf_zero (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (i : Fin 9) (hx : x ∈ G.Y) (hi : i ∈ exteriorDirs G x)
+    (hk : G.yDeg (F x i) = 1) :
+    (squarePorts G x i).card = 0 := by
+  have h := squarePorts_overlap G x i hx (Finset.mem_filter.mp hi).2
+  omega
+
+theorem squarePorts_nonleaf_cap (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (i : Fin 9) (hx : x ∈ G.Y) (hi : i ∈ exteriorDirs G x)
+    (hk : 2 ≤ G.yDeg (F x i)) :
+    (squarePorts G x i).card + 1 ≤ (nonleafDirs G x).card := by
+  have hm : i ∈ nonleafDirs G x := Finset.mem_filter.mpr ⟨hi,hk⟩
+  have hc := Finset.card_le_card (squarePorts_subset_nonleaf G x i hx hi)
+  have he := Finset.card_erase_add_one hm
+  omega
+
+
+theorem actual_port_bounds (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (i : Fin 9) (hx : x ∈ G.Y) (hmem : i ∈ exteriorDirs G x) :
+    lo (G.yDeg x) (G.yDeg (F x i)) ≤ ((squarePorts G x i).card : Int) ∧
+    ((squarePorts G x i).card : Int) ≤
+      hi ((G.yDeg x : Int) - count (actualProfile G x) 1) (G.yDeg (F x i)) := by
+  have h := squarePorts_overlap G x i hx (Finset.mem_filter.mp hmem).2
+  have hN := nonleafDirs_card G x hx
+  have hk : 1 ≤ G.yDeg (F x i) := by omega
+  constructor
+  · unfold lo
+    omega
+  · rw [← hN]
+    by_cases h1 : G.yDeg (F x i) = 1
+    · simp [hi, h1, squarePorts_leaf_zero G x i hx hmem h1]
+    · have h2 := squarePorts_nonleaf_cap G x i hx hmem (by omega)
+      simp only [hi, beq_iff_eq, h1, if_false]
+      omega
+
+/-- Mapped sums over all directions, for any degree-dependent integer weight. -/
+theorem profile_dir_sum (G : CubeSubgraph 9) (x : Fin 9 → Bool) (f : Nat → Int) :
+    ((actualProfile G x).map f).sum =
+      ∑ i ∈ exteriorDirs G x, f (G.yDeg (F x i)) := by
+  classical
+  rw [profile_map_sum]
+  have he : (exteriorDirs G x).image (F x) = exteriorNbrs G x := by
+    ext y
+    constructor
+    · intro hy
+      obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hy
+      exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hi).2, adj_flip x i⟩
+    · intro hy
+      obtain ⟨i, rfl⟩ := adj_iff_exists_flip.mp (Finset.mem_filter.mp hy).2
+      exact Finset.mem_image.mpr ⟨i, Finset.mem_filter.mpr
+        ⟨Finset.mem_univ _, (Finset.mem_filter.mp hy).1⟩, rfl⟩
+  rw [← he, Finset.sum_image]
+  intro i _ j _ h
+  exact flip_inj_coord h
+
+theorem actual_port_sums (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (hx : x ∈ G.Y) :
+    ((actualProfile G x).map (lo (G.yDeg x))).sum ≤ 2*(squareCount G x : Int) ∧
+    2*(squareCount G x : Int) ≤
+      ((actualProfile G x).map (hi ((G.yDeg x : Int)-count (actualProfile G x) 1))).sum := by
+  have ht : (∑ i ∈ exteriorDirs G x, ((squarePorts G x i).card : Int)) =
+    2*(squareCount G x : Int) := by exact_mod_cast squarePorts_sum G x
+  rw [profile_dir_sum, profile_dir_sum, ← ht]
+  exact ⟨Finset.sum_le_sum (fun i hm => (actual_port_bounds G x i hx hm).1),
+    Finset.sum_le_sum (fun i hm => (actual_port_bounds G x i hx hm).2)⟩
+
+/-- Restriction to the nonleaf ports loses no square incidence. -/
+theorem nonleafPorts_sum (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (hx : x ∈ G.Y) :
+    (∑ i ∈ nonleafDirs G x, ((squarePorts G x i).card : Int)) =
+      2*(squareCount G x : Int) := by
+  classical
+  have ht : (∑ i ∈ exteriorDirs G x, ((squarePorts G x i).card : Int)) =
+    2*(squareCount G x : Int) := by exact_mod_cast squarePorts_sum G x
+  unfold nonleafDirs
+  rw [Finset.sum_filter, ← ht]
+  apply Finset.sum_congr rfl
+  intro i hm
+  by_cases h : 2 ≤ G.yDeg (F x i)
+  · simp [h]
+  · have hp := squarePorts_overlap G x i hx (Finset.mem_filter.mp hm).2
+    have hk : G.yDeg (F x i) = 1 := by omega
+    simp [h, squarePorts_leaf_zero G x i hx hm hk]
+
+theorem actual_square_cap (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (hx : x ∈ G.Y) :
+    (squareCount G x : Int) ≤
+      choose2 ((G.yDeg x : Int)-count (actualProfile G x) 1) := by
+  have ht := nonleafPorts_sum G x hx
+  have hh := nonleafDirs_card G x hx
+  have hb : (∑ i ∈ nonleafDirs G x, ((squarePorts G x i).card : Int)) ≤
+    ∑ _i ∈ nonleafDirs G x, (((nonleafDirs G x).card : Int)-1) := by
+    apply Finset.sum_le_sum
+    intro i hm
+    have h := squarePorts_nonleaf_cap G x i hx (Finset.mem_filter.mp hm).1
+      (Finset.mem_filter.mp hm).2
+    omega
+  rw [ht] at hb
+  simp only [Finset.sum_const, nsmul_eq_mul] at hb
+  rw [← hh]
+  unfold choose2
+  omega
+
+#print axioms nonleafDirs_card
+#print axioms actual_port_bounds
+#print axioms actual_port_sums
+#print axioms actual_square_cap
+
+/-- A pair of adjacent complement leaves is impossible: its two side
+    layers form a closed snake subset of size at most 180.  We deliberately
+    use a loose product bound, so no binomial enumeration is needed. -/
+theorem no_adjacent_leaves (G : CubeSubgraph 9) (hcard : G.S.card = 242)
+    (x : Fin 9 → Bool) (i : Fin 9) (hx : x ∈ G.Y) (hy : F x i ∈ G.Y)
+    (h1 : G.yDeg x = 1) (h2 : G.yDeg (F x i) = 1) : False := by
+  classical
+  let y := F x i
+  let I := (Finset.univ : Finset (Fin 9)).erase i
+  have hside : ∀ v, v ∈ G.Y → F v i ∈ G.Y → G.yDeg v = 1 →
+      ∀ j ∈ I, F v j ∈ G.S := by
+    intro v hv hv' hd j hj
+    have hi : i ∈ exteriorDirs G v := Finset.mem_filter.mpr ⟨Finset.mem_univ _,hv'⟩
+    have hle : (exteriorDirs G v).card ≤ 1 := by rw [exteriorDirs_card, hd]
+    by_contra hn
+    have hj' : j ∈ exteriorDirs G v := Finset.mem_filter.mpr
+      ⟨Finset.mem_univ _, G.mem_Y.mpr hn⟩
+    exact (Finset.mem_erase.mp hj).1 (Finset.card_le_one.mp hle j hj' i hi)
+  have hxside := hside x hx hy h1
+  have hyside := hside y hy (by simpa [y,flip_self] using hx) h2
+  let B (v : Fin 9 → Bool) := I.image (F v)
+  let P (v : Fin 9 → Bool) := (Finset.univ.filter (fun a : Fin 9 × Fin 9 =>
+    a.1 ∈ I ∧ a.2 ∈ I ∧ a.1 ≠ a.2 ∧ F (F v a.1) a.2 ∈ G.S)).image
+      (fun a => F (F v a.1) a.2)
+  let T := (B x ∪ B y) ∪ (P x ∪ P y)
+  have hB : ∀ v, (∀ j ∈ I, F v j ∈ G.S) → B v ⊆ G.S := by
+    intro v hv z hz
+    obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hz
+    exact hv j hj
+  have hP : ∀ v, P v ⊆ G.S := by
+    intro v z hz
+    obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp hz
+    exact (Finset.mem_filter.mp ha).2.2.2.2
+  have hTS : T ⊆ G.S := Finset.union_subset
+    (Finset.union_subset (hB x hxside) (hB y hyside))
+    (Finset.union_subset (hP x) (hP y))
+  have hIc : I.card = 8 := by simp [I]
+  obtain ⟨j,hj⟩ := Finset.card_pos.mp (show 0 < I.card by omega)
+  have hne : T.Nonempty := ⟨F x j, Finset.mem_union_left _
+    (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hj))⟩
+  have hbase : ∀ v w, w = F v i → v ∈ G.Y →
+      B v ⊆ T → B w ⊆ T → P v ⊆ T →
+      ∀ z ∈ B v, ∀ k : Fin 9, F z k ∈ G.S → F z k ∈ T := by
+    intro v w hw hv hb hb' hp z hz k hk
+    obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hz
+    by_cases hkj : k = j
+    · subst k
+      rw [flip_self] at hk
+      exact (G.mem_Y.mp hv hk).elim
+    · by_cases hki : k = i
+      · subst k
+        rw [flip_comm, ← hw]
+        exact hb' (Finset.mem_image_of_mem _ hj)
+      · exact hp (Finset.mem_image.mpr ⟨(j,k), Finset.mem_filter.mpr
+          ⟨Finset.mem_univ _,hj,Finset.mem_erase.mpr ⟨hki,Finset.mem_univ _⟩,
+            hkj.symm,hk⟩,rfl⟩)
+  have hpair : ∀ v, B v ⊆ T → ∀ z ∈ P v, ∀ k : Fin 9,
+      F z k ∈ G.S → F z k ∈ T := by
+    intro v hb z hz k hk
+    obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp hz
+    have ha' := (Finset.mem_filter.mp ha).2
+    exact G.all_nbrs_in_of_two_nbrs hTS ha'.2.2.2
+      (hb (Finset.mem_image_of_mem _ ha'.1))
+      (hb (Finset.mem_image_of_mem _ ha'.2.1))
+      (fun h => ha'.2.2.1 (flip_inj_coord h))
+      (adj_symm.mpr (adj_flip _ _))
+      (by rw [flip_comm]; exact adj_symm.mpr (adj_flip _ _))
+      _ hk (adj_flip _ _)
+  have hBx : B x ⊆ T := fun _ h => Finset.mem_union_left _ (Finset.mem_union_left _ h)
+  have hBy : B y ⊆ T := fun _ h => Finset.mem_union_left _ (Finset.mem_union_right _ h)
+  have hPx : P x ⊆ T := fun _ h => Finset.mem_union_right _ (Finset.mem_union_left _ h)
+  have hPy : P y ⊆ T := fun _ h => Finset.mem_union_right _ (Finset.mem_union_right _ h)
+  have hclosed : ∀ z ∈ T, ∀ k : Fin 9, F z k ∈ G.S → F z k ∈ T := by
+    intro z hz k hk
+    rcases Finset.mem_union.mp hz with hb | hp
+    · rcases Finset.mem_union.mp hb with hb | hb
+      · exact hbase x y rfl hx hBx hBy hPx z hb k hk
+      · exact hbase y x (by simp [y,flip_self]) hy hBy hBx hPy z hb k hk
+    · rcases Finset.mem_union.mp hp with hp | hp
+      · exact hpair x hBx z hp k hk
+      · exact hpair y hBy z hp k hk
+  have heq := G.closed_subset_eq hTS hne hclosed
+  have hBc : ∀ v, (B v).card ≤ 8 := by
+    intro v
+    have h := Finset.card_image_le (s := I) (f := F v)
+    omega
+  have hPc : ∀ v, (P v).card ≤ 81 := by
+    intro v
+    have h : (P v).card ≤ (Finset.univ : Finset (Fin 9 × Fin 9)).card :=
+      le_trans Finset.card_image_le (Finset.card_le_card (Finset.filter_subset _ _))
+    simpa using h
+  have ht := Finset.card_union_le (B x ∪ B y) (P x ∪ P y)
+  change T.card ≤ _ at ht
+  have hb := Finset.card_union_le (B x) (B y)
+  have hp := Finset.card_union_le (P x) (P y)
+  rw [heq,hcard] at ht
+  have hbx := hBc x
+  have hby := hBc y
+  have hpx := hPc x
+  have hpy := hPc y
+  omega
+
+#print axioms no_adjacent_leaves
+
 end Snake240
