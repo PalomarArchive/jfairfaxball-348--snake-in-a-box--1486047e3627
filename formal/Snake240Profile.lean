@@ -3499,7 +3499,7 @@ theorem pure_fibre_card (G : CubeSubgraph 9) (hcard : G.S.card = 242)
     intro x hx z hz he
     have hx' := (pureOpposite_geometry G hcard x (hspec x hx).1).2.2.2
     have hz' := (pureOpposite_geometry G hcard z (hspec z hz).1).2.2.2
-    rw [(hspec x hx).2,he,(hspec z hz).2] at hx'
+    rw [(hspec x hx).2,he] at hx'
     rw [(hspec z hz).2] at hz'
     exact hx'.symm.trans hz'
   have hTcard : T.card = O.card := Finset.card_image_of_injOn hinj
@@ -3533,5 +3533,190 @@ theorem pure_fibre_card (G : CubeSubgraph 9) (hcard : G.S.card = 242)
 #print axioms faceTranslate_exchange
 #print axioms pure_four_overlap
 #print axioms pure_fibre_card
+
+
+/-- A diagonal hit forces its own source lateral to be in S.  If that
+    lateral were missing, the other two would be S, and the hit would
+    have three S neighbours including its diagonal. -/
+theorem pure_hit_own_lateral (G : CubeSubgraph 9)
+    (x : Fin 9 → Bool) (hx : PureSource G x)
+    (a b c j : Fin 9) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
+    (hja : j ≠ a) (hjb : j ≠ b) (hjc : j ≠ c)
+    (hD : exteriorDirs G x = {a,b,c})
+    (hHit : F (F (F x b) c) j ∈ G.S) :
+    F (F x j) a ∈ G.S := by
+  classical
+  let v := F x j
+  let w := F (F v b) c
+  have hvS : v ∈ G.S := snake_dir_of_not_exterior G x j
+    (by rw [hD]; simp [hja,hjb,hjc])
+  have hj : j ∈ snakeDirs G x := Finset.mem_filter.mpr ⟨Finset.mem_univ _,hvS⟩
+  have hl := pure_base_laterals G x hx.1 hx.2.1 hx.2.2.1 hx.2.2.2.1 j hj
+  rw [hD] at hl
+  let L := ({a,b,c} : Finset (Fin 9)).filter (fun i => F v i ∈ G.Y)
+  have hL : L.card = 1 := hl
+  by_contra hn
+  have haL : a ∈ L := Finset.mem_filter.mpr ⟨by simp,G.mem_Y.mpr hn⟩
+  have hbS : F v b ∈ G.S := by
+    by_contra h
+    have hbL : b ∈ L := Finset.mem_filter.mpr ⟨by simp,G.mem_Y.mpr h⟩
+    exact hab (Finset.card_le_one.mp (by omega : L.card ≤ 1) a haL b hbL)
+  have hcS : F v c ∈ G.S := by
+    by_contra h
+    have hcL : c ∈ L := Finset.mem_filter.mpr ⟨by simp,G.mem_Y.mpr h⟩
+    exact hac (Finset.card_le_one.mp (by omega : L.card ≤ 1) a haL c hcL)
+  have hwS : w ∈ G.S := by
+    change F (F (F x j) b) c ∈ G.S
+    rw [flip_comm x j b,flip_comm (F x b) j c]
+    exact hHit
+  have hwb : F w b ∈ G.S := by
+    change F (F (F v b) c) b ∈ G.S
+    rw [flip_comm (F v b) c b,flip_self]
+    exact hcS
+  have hwc : F w c ∈ G.S := by
+    change F (F (F v b) c) c ∈ G.S
+    rw [flip_self]
+    exact hbS
+  have hwj : F w j ∈ G.S := by
+    change F (F (F (F x j) b) c) j ∈ G.S
+    rw [flip_comm (F (F x j) b) c j,flip_comm (F x j) b j,flip_self]
+    have hh := (pure_threeFace_target G x a b c hab hac hbc hD hx.2.2.2.2).2
+    have ha := (Finset.mem_filter.mp (hh (by simp : a ∈ ({a,b,c} : Finset (Fin 9))))).2
+    rw [flip_comm (F (F x a) b) c a,flip_comm (F x a) b a,flip_self] at ha
+    exact ha
+  exact G.mem_Y.mp (three_snake_neighbors_exterior G w j b c hjb hjc hbc hwj hwb hwc) hwS
+
+/-- Canonical inverse index for vertices of an actual snake prefix. -/
+noncomputable def prefixIndex (p : Fin 242 → Fin 9 → Bool) (v : Fin 9 → Bool) : Fin 242 :=
+  by
+    classical
+    exact if h : ∃ a : Fin 242, p a = v then Classical.choose h else 0
+
+theorem prefixIndex_spec (p : Fin 242 → Fin 9 → Bool)
+    (hp : IsSnake (L := 241) p) (v : Fin 9 → Bool)
+    (hv : v ∈ (CubeSubgraph.ofSnake hp (by decide)).S) :
+    p (prefixIndex p v) = v := by
+  classical
+  rw [CubeSubgraph.ofSnake_S hp (by decide)] at hv
+  obtain ⟨a,_,ha⟩ := Finset.mem_image.mp hv
+  have he : ∃ a : Fin 242, p a = v := ⟨a,ha⟩
+  simp only [prefixIndex,dif_pos he]
+  exact Classical.choose_spec he
+
+theorem prefixIndex_adj (p : Fin 242 → Fin 9 → Bool)
+    (hp : IsSnake (L := 241) p) (u v : Fin 9 → Bool)
+    (hu : u ∈ (CubeSubgraph.ofSnake hp (by decide)).S)
+    (hv : v ∈ (CubeSubgraph.ofSnake hp (by decide)).S) (ha : Adj u v) :
+    (prefixIndex p u).val+1 = (prefixIndex p v).val ∨
+    (prefixIndex p v).val+1 = (prefixIndex p u).val := by
+  have h : Adj (p (prefixIndex p u)) (p (prefixIndex p v)) := by
+    rwa [prefixIndex_spec p hp u hu,prefixIndex_spec p hp v hv]
+  exact (hp.2 _ _).mp h
+
+theorem prefixIndex_ne (p : Fin 242 → Fin 9 → Bool)
+    (hp : IsSnake (L := 241) p) (u v : Fin 9 → Bool)
+    (hu : u ∈ (CubeSubgraph.ofSnake hp (by decide)).S)
+    (hv : v ∈ (CubeSubgraph.ofSnake hp (by decide)).S) (hne : u ≠ v) :
+    (prefixIndex p u).val ≠ (prefixIndex p v).val := by
+  intro he
+  apply hne
+  rw [← prefixIndex_spec p hp u hu,← prefixIndex_spec p hp v hv,show
+    prefixIndex p u = prefixIndex p v from Fin.ext he]
+
+/-- A double-hit column gives a six-edge monotone path in snake indices;
+    the base is exactly the midpoint.  The two hits force their own
+    laterals, so no assumption about a column forest is used here. -/
+theorem pure_double_column_path (p : Fin 242 → Fin 9 → Bool)
+    (hp : IsSnake (L := 241) p) (x : Fin 9 → Bool)
+    (a b c j : Fin 9) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
+    (hja : j ≠ a) (hjb : j ≠ b) (hjc : j ≠ c)
+    (hx : PureSource (CubeSubgraph.ofSnake hp (by decide)) x)
+    (hD : exteriorDirs (CubeSubgraph.ofSnake hp (by decide)) x = {a,b,c})
+    (ha : F (F (F x b) c) j ∈ (CubeSubgraph.ofSnake hp (by decide)).S)
+    (hb : F (F (F x a) c) j ∈ (CubeSubgraph.ofSnake hp (by decide)).S) :
+    let ix := fun v : Fin 9 → Bool => (prefixIndex p v).val
+    let u := F (F x b) c
+    let v := F (F x a) c
+    let m := F x j
+    (ix u+3=ix m ∧ ix m+3=ix v) ∨
+    (ix v+3=ix m ∧ ix m+3=ix u) := by
+  classical
+  let G := CubeSubgraph.ofSnake hp (by decide)
+  let u := F (F x b) c
+  let v := F (F x a) c
+  let m := F x j
+  let u1 := F u j
+  let u2 := F m b
+  let v1 := F v j
+  let v2 := F m a
+  let ix := fun w : Fin 9 → Bool => (prefixIndex p w).val
+  have htgt := (pure_threeFace_target G x a b c hab hac hbc hD hx.2.2.2.2).2
+  have hu : u ∈ G.S := by
+    have hh := (Finset.mem_filter.mp (htgt (by simp : a ∈ ({a,b,c} : Finset (Fin 9))))).2
+    rw [flip_comm (F (F x a) b) c a,flip_comm (F x a) b a,flip_self] at hh
+    exact hh
+  have hv : v ∈ G.S := by
+    have hh := (Finset.mem_filter.mp (htgt (by simp : b ∈ ({a,b,c} : Finset (Fin 9))))).2
+    rw [flip_comm (F (F x a) b) c b,flip_self] at hh
+    exact hh
+  have hm : m ∈ G.S := snake_dir_of_not_exterior G x j
+    (by rw [hD]; simp [hja,hjb,hjc])
+  have hv2 : v2 ∈ G.S := pure_hit_own_lateral G x hx a b c j hab hac hbc hja hjb hjc hD ha
+  have hD' : exteriorDirs G x = {b,a,c} := by
+    rw [hD]
+    ext i
+    simp only [Finset.mem_insert,Finset.mem_singleton]
+    tauto
+  have hu2 : u2 ∈ G.S := pure_hit_own_lateral G x hx b a c j hab.symm hbc hac hjb hja hjc hD' hb
+  have hu1 : u1 ∈ G.S := ha
+  have hv1 : v1 ∈ G.S := hb
+  have hu12 : u1 = F u2 c := by
+    change F (F (F x b) c) j = F (F (F x j) b) c
+    rw [flip_comm x j b,flip_comm (F x b) j c]
+  have hv12 : v1 = F v2 c := by
+    change F (F (F x a) c) j = F (F (F x j) a) c
+    rw [flip_comm x j a,flip_comm (F x a) j c]
+  have h1 := prefixIndex_adj p hp u u1 hu hu1 (adj_flip _ _)
+  have h2 := prefixIndex_adj p hp u1 u2 hu1 hu2 (by rw [hu12]; exact adj_symm.mpr (adj_flip _ _))
+  have h3 := prefixIndex_adj p hp u2 m hu2 hm (adj_symm.mpr (adj_flip _ _))
+  have h4 := prefixIndex_adj p hp m v2 hm hv2 (adj_flip _ _)
+  have h5 := prefixIndex_adj p hp v2 v1 hv2 hv1 (by rw [hv12]; exact adj_flip _ _)
+  have h6 := prefixIndex_adj p hp v1 v hv1 hv (adj_symm.mpr (adj_flip _ _))
+  have h02 : u ≠ u2 := by
+    intro he
+    have he' : F u1 j = F u1 c := by
+      rw [show F u1 j = u from flip_self u j,hu12,flip_self,he]
+    exact hjc (flip_inj_coord he')
+  have h13 : u1 ≠ m := by
+    intro he
+    rw [hu12] at he
+    have he' : F u2 c = F u2 b := by
+      rw [he,show F u2 b = m from flip_self m b]
+    exact hbc (flip_inj_coord he').symm
+  have h24 : u2 ≠ v2 := fun he => hab (flip_inj_coord he).symm
+  have h35 : m ≠ v1 := by
+    intro he
+    have he' : F v2 a = F v2 c := by
+      rw [show F v2 a = m from flip_self m a,← hv12,he]
+    exact hac (flip_inj_coord he')
+  have h46 : v2 ≠ v := by
+    intro he
+    have he' : F v1 c = F v1 j := by
+      rw [show F v1 j = v from flip_self v j,hv12,flip_self,he]
+    exact hjc (flip_inj_coord he').symm
+  have h := six_step_index_gap (ix u) (ix u1) (ix u2) (ix m) (ix v2) (ix v1) (ix v)
+    h1 h2 h3 h4 h5 h6
+    (prefixIndex_ne p hp u u2 hu hu2 h02)
+    (prefixIndex_ne p hp u1 m hu1 hm h13)
+    (prefixIndex_ne p hp u2 v2 hu2 hv2 h24)
+    (prefixIndex_ne p hp m v1 hm hv1 h35)
+    (prefixIndex_ne p hp v2 v hv2 hv h46)
+  change (ix u+3=ix m ∧ ix m+3=ix v) ∨ (ix v+3=ix m ∧ ix m+3=ix u)
+  omega
+
+#print axioms pure_hit_own_lateral
+#print axioms prefixIndex_spec
+#print axioms prefixIndex_adj
+#print axioms pure_double_column_path
 
 end Snake240
