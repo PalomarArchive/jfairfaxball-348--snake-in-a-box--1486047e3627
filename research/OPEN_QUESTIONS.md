@@ -15,3 +15,6 @@
 ## S006 superseding priorities
 - Exclude 241 edges by breaking the two exact integer profile models in verify_s006.js using joint square edge/face consistency, endpoint-site assignments and coordinate H/fibre constraints. Residual <=488 (D=3), <=468 (D>=5); C<=2, D0=0. No actual snake inferred.
 - Formalize and externally review <=241 only with owner authorization; Hashimoto full text unavailable. Fibre/192-edge construction remains open.
+
+## S007 superseding priorities
+- Full port-signature consistency and exact dual for <=240; both S006 models and S007 interval witness fail geometry, but no complete model/dual. C=0, residual <=468 at all D. Audit closure proof and strengthen row capacity. Formalize <=241 and combine dense-fibre identity with E syndrome. No external submission or 192 witness.

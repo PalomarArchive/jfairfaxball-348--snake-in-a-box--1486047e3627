@@ -51,3 +51,7 @@ S003 <=243 survived a fresh proof audit. [S004](research/S004_OPERATION_INDEPEND
 ## S006 research checkpoint (15 December 2026)
 
 [S006](research/S006_OPERATION_OPPOSITE_PARITY.md) independently confirms S005 arithmetic and geometry (no flaw found) and compresses the certificate to 3369 final checks. Opposite-parity residual tightened to 488 (468 at distance >=5); both distance cases still have exact integer local aggregate models, not snakes. No <=240 proof. External record remains 191–247; no Lean kernel or external acceptance. See [NEXT.md](NEXT.md).
+
+## S007 research checkpoint (15 December 2026)
+
+[S007](research/S007_OPERATION_SQUARE_HANDSHAKE.md) reproduces S005/S006 arithmetic, removes C entirely and derives a 3-face closure capacity and square-edge handshake excluding both S006 aggregate models. A stronger exact interval model survives but fails individual-port saturation. No <=240 proof. Repository research bound remains 241; external 191–247, no Lean kernel or external acceptance. [Exact verifier](research/verification/verify_s007.js); [next session](NEXT.md).
