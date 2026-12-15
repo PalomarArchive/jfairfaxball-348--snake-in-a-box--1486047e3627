@@ -1,0 +1,129 @@
+name: S022 full Lean and Palomar Comparator
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'formal/**'
+      - '.github/workflows/s022-final.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: s022-full-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  certification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Pin snapshot and check source limits
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 - <<'PY'
+          from pathlib import Path
+          files = list(Path('.').rglob('*.lean'))
+          for p in files:
+              if '.lake' in p.parts or '.git' in p.parts:
+                  continue
+              assert not p.is_symlink(), p
+              raw = p.read_bytes()
+              lines = raw.splitlines()
+              assert len(lines) <= 10000, (p, len(lines))
+              if p.name != 'lakefile.lean':
+                  assert raw.lstrip().startswith(b'module'), p
+          challenge = Path('formal/Challenge.lean')
+          assert len(challenge.read_bytes()) <= 100 * 1024
+          assert len(challenge.read_bytes().splitlines()) <= 1000
+          solution = Path('formal/Solution.lean').read_text()
+          assert not any('Challenge' in line for line in solution.splitlines() if 'import ' in line)
+          print("Source limit checks passed.")
+          PY
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat formal/lean-toolchain)"
+      - name: Fetch pinned Mathlib cache
+        working-directory: formal
+        run: |
+          set -euo pipefail
+          lean --version
+          python3 - <<'PY'
+          import json
+          data = json.load(open('lake-manifest.json'))
+          p = next(p for p in data['packages'] if p['name'] == 'mathlib')
+          assert p['rev'] == 'fc4f59e577feb1a4956671bc04ac18aaaf8cd842', p
+          print(p['rev'])
+          PY
+          lake exe cache get
+      - name: Full Lake build including independent Solution
+        working-directory: formal
+        run: |
+          set -euo pipefail
+          lake build 2>&1 | tee "$RUNNER_TEMP/s022-build.log"
+      - name: Audit headline axioms independently
+        working-directory: formal
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/Audit.lean" <<'EOF'
+          module
+          import Solution
+          #print axioms Snake240.snake_9_upper
+          EOF
+          lake env lean "$RUNNER_TEMP/Audit.lean" 2>&1 | tee "$RUNNER_TEMP/s022-axioms.log"
+          python3 - <<'PY'
+          import os, pathlib, re
+          text = (pathlib.Path(os.environ['RUNNER_TEMP']) / 's022-axioms.log').read_text()
+          match = re.search(r"depends on axioms: \[([^\]]*)\]", text)
+          assert match or 'does not depend on any axioms' in text, text
+          if match:
+              axioms = {x.strip() for x in match.group(1).split(',') if x.strip()}
+              assert axioms <= {'propext', 'Classical.choice', 'Quot.sound'}, axioms
+          print('Headline axiom audit passed.')
+          PY
+      - name: Install Comparator sandbox
+        run: |
+          sudo apt-get update -qq >/dev/null
+          sudo apt-get install -y -qq bubblewrap >/dev/null
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Toolchain Comparator with bundled NanoDa and con-ron
+        working-directory: formal
+        run: |
+          set -euo pipefail
+          # Same kernel registration as the pinned PalomarTemplate verifier.
+          prefix=$(lean --print-prefix)
+          for tool in lake leanexport leanchecker nanoda_bin con-ron; do
+            test -x "$prefix/bin/$tool"
+          done
+          config=$(mktemp "${TMPDIR:-/tmp}/palomar-comparator.XXXXXX")
+          trap 'rm -f "$config"' EXIT
+          python3 - comparator.json "$config" "$prefix" <<'PY'
+          import json, pathlib, sys
+          source, destination, prefix = sys.argv[1:]
+          config = json.loads(pathlib.Path(source).read_text())
+          assert 'external_kernels' not in config
+          config.pop('enable_nanoda', None)
+          config['external_kernels'] = {
+              'nanoda': [f'{prefix}/bin/nanoda_bin'],
+              'con-ron': [f'{prefix}/bin/con-ron'],
+          }
+          pathlib.Path(destination).write_text(json.dumps(config, indent=2) + '\n')
+          PY
+          lake comparator --config "$config" 2>&1 | tee "$RUNNER_TEMP/s022-comparator.log"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: s022-certification-logs
+          path: ${{ runner.temp }}/s022-*.log
+          if-no-files-found: warn
