@@ -31,7 +31,7 @@ related_formalizations:
     relationship: builds-on
     note: "Vendored proof-side shell modules with upstream notice."
 status:
-  scope: "Partial: full local arithmetic universal_gap and first four pooled moments checked at S014 implementation pin; S015 arithmetic and generated-source match passed; S015 geometry failed in fifth moment and sum. S016 CI passed fifth moment and conditional summation, endpoint parity, mark <=1 and nonisolated degree. S017 stages actual profile extraction, all five prefix moments, mapped edge cancellation and square-port symmetry; focused CI succeeded at 543fa72c15ba0880f2d4b73060f7736f125c43aa; all nine audited profile declarations report only permitted axioms. S018 corrected implementation 500496797c81a01e97c5475937271f221854b1c5 stages actual cardinality and directional overlap/square incidence lemmas; CI run 49617991263 geometry 152805248552 completed success at that exact SHA; seven new audited declarations report permitted standard axioms only. S019 actual directional balance and nonleaf port code staged at 269391de3fa1305554d52282385db9748cfc8422; no new kernel certification yet. Remaining geometric inequalities unproved. Headline is statement-only; no complete Solution or Comparator result."
+  scope: "Partial: S014 local arithmetic unchanged; S020 conditional contradiction and actual admissibility individually axiom-audited in failed geometry run 49631064913. S021 companion and pure-target helper declarations audited; global G1-G5 candidates and closure back-port isolation staged at 8b9284939a134661f4576cfb87a03d30561610c1, unverified. No unconditional Solution, complete build or Comparator."
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: []
@@ -45,7 +45,7 @@ automation:
         wall_time: "not tracked"
         spend_usd: "not tracked"
         hardware: "GitHub-hosted runners"
-      prompting_notes: "Owner-directed S014/S015/S016/S017/S018/S019 proof formalization; AI-generated code and audits."
+      prompting_notes: "Owner-directed S014/S015/S016/S017/S018/S019/S020/S021 proof formalization; AI-generated code and audits."
   spend_usd: "not tracked"
   notes: "Earlier model details not fully tracked; human authorship, metadata and review require owner confirmation."
 fidelity:
