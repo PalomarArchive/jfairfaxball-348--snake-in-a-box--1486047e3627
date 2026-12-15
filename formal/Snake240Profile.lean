@@ -2231,7 +2231,8 @@ theorem actualG5_sum (G : CubeSubgraph 9) (hcard : G.S.card = 242) :
       flag (G.yDeg x == 2 && (squareCount G x : Int) == 1 &&
         decide (count (actualProfile G x) 2 > 0) &&
         (actualProfile G x).any (fun k => decide (k ≥ 7))) = _
-    rw [hU,hZ,hQ,hP]
+    rw [hU,hZ,hQ]
+    simp only [hP]
     by_cases hu : U
     · have hz : ¬Z := fun hz => hdis ⟨hu,hz⟩
       by_cases hn : 0 < count (actualProfile G x) 2 <;> simp [hu,hz,hn,flag]
@@ -2425,6 +2426,7 @@ theorem degreeTwo_opposite_eq (G : CubeSubgraph 9) (x : Fin 9 → Bool)
   have hi : i ∈ exteriorDirs G x := Finset.mem_filter.mpr ⟨Finset.mem_univ _,h.2.1⟩
   have hj : j ∈ exteriorDirs G x := Finset.mem_filter.mpr ⟨Finset.mem_univ _,h.2.2.1⟩
   have hij : i ≠ j := h.1
+  change F (F x i) j = F (F x a) b
   rw [hD] at hi hj
   simp only [Finset.mem_insert,Finset.mem_singleton] at hi hj
   rcases hi with h1 | h1 <;> rcases hj with h2 | h2
@@ -2631,7 +2633,7 @@ theorem owner_port_count (G : CubeSubgraph 9) (c x : Fin 9 → Bool)
   have hcb : F c b = F x a := by rw [hceq,flip_self]
   rw [profile_count_directional,hD]
   by_cases ha : G.yDeg (F x a) = k <;> by_cases hb : G.yDeg (F x b) = k <;>
-    simp [hca,hcb,ha,hb,hab]
+    simp [Finset.filter_insert,hca,hcb,ha,hb,hab,Ne.symm hab]
 
 /-- Each owner has two distinct ordered square presentations at the high
     opposite, and an ordered square presentation determines its owner. -/
@@ -2740,6 +2742,7 @@ theorem owner_local_pack (G : CubeSubgraph 9) (c : Fin 9 → Bool)
       by_contra hne
       exact (Finset.disjoint_left.mp (hSep x hx'.1 y (Finset.mem_union_left _ hy'.1) hne))
         hx'.2 hy'.2
+    dsimp [u]
     exact_mod_cast hh
   have hbRow : ∀ i, b i ≤ u i := by
     intro i
@@ -2748,6 +2751,7 @@ theorem owner_local_pack (G : CubeSubgraph 9) (c : Fin 9 → Bool)
       intro x hx
       have hh := Finset.mem_filter.mp hx
       exact Finset.mem_filter.mpr ⟨hBU hh.1,hh.2⟩
+    dsimp [b,u]
     exact_mod_cast Finset.card_le_card hh
   have hSepRow : ∀ i, 0 < u i → z i = 0 := by
     intro i hi
@@ -2778,6 +2782,7 @@ theorem owner_local_pack (G : CubeSubgraph 9) (c : Fin 9 → Bool)
       have sy := owner_port_spec G c y oy i hy'.2
       exact degreeTwo_low_neighbor_unique G (F c i) x y c hi2 ox.1 oy.1 hc
         sx.2.1 sy.2.1 (adj_symm.mpr (adj_flip _ _)) ox.2.1 oy.2.1 hhigh
+    dsimp [z]
     exact_mod_cast h
   have hzRow3 : ∀ i ∈ D3, z i ≤ 2 := by
     intro i hi
@@ -3144,16 +3149,16 @@ theorem actualG1234_sum (G : CubeSubgraph 9) (hcard : G.S.card = 242)
   rw [Finset.sum_add_distrib,← Finset.mul_sum,hUtr,hZtr] at h3
   rw [Finset.sum_add_distrib,← Finset.mul_sum,hBtr,hZtr] at h4
   refine ⟨?_,?_,?_,?_⟩
-  · change (∑ x ∈ G.Y, actualB33 G x - cap1 x) ≤ 0
+  · change (Finset.sum G.Y (fun x => actualB33 G x - cap1 x)) ≤ 0
     rw [Finset.sum_sub_distrib,hBs]
     omega
-  · change (∑ x ∈ G.Y, actualZ G x - cap2 x) ≤ 0
+  · change (Finset.sum G.Y (fun x => actualZ G x - cap2 x)) ≤ 0
     rw [Finset.sum_sub_distrib,hZs]
     omega
-  · change (∑ x ∈ G.Y, 2*actualU G x + actualZ G x - cap3 x) ≤ 0
+  · change (Finset.sum G.Y (fun x => 2*actualU G x + actualZ G x - cap3 x)) ≤ 0
     rw [Finset.sum_sub_distrib,Finset.sum_add_distrib,← Finset.mul_sum,hUs,hZs]
     omega
-  · change (∑ x ∈ G.Y, 4*actualB33 G x + actualZ G x - cap4 x) ≤ 0
+  · change (Finset.sum G.Y (fun x => 4*actualB33 G x + actualZ G x - cap4 x)) ≤ 0
     rw [Finset.sum_sub_distrib,Finset.sum_add_distrib,← Finset.mul_sum,hBs,hZs]
     omega
 
