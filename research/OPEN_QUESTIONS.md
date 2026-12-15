@@ -18,3 +18,7 @@
 
 ## S007 superseding priorities
 - Full port-signature consistency and exact dual for <=240; both S006 models and S007 interval witness fail geometry, but no complete model/dual. C=0, residual <=468 at all D. Audit closure proof and strengthen row capacity. Formalize <=241 and combine dense-fibre identity with E syndrome. No external submission or 192 witness.
+
+## S008 priorities
+- Joint square-type/role signatures AND exact local closure capacities. The count-port witness fails companion capacity 16>15; the typed-square-only witness fails closure 87>2. No surviving joint witness or exact global exclusion yet. Seek exact dual on all profiles, including degree 9 and marked owner roles.
+- Couple dense-empty fibre inequality to projected E/H syndrome and endpoints; try proof-first 192-edge construction. Complete S005 formalization and prior-art review.

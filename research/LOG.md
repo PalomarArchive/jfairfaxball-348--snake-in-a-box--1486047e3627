@@ -3,3 +3,8 @@
 - S002: Operation Joint Capacity — local compatibility, component ownership, endpoint transport and GF(2) inverse; no new bound.
 - S003: Operation Parity Lock — paper derivation <=243, pending independent verification; actual upstream Lean source audited, 1330 small/sample checks passed. See S003 report and NEXT.md.
 - S004: Operation Independent Lock — independently rederived S003 <=243; exact local-weight certificate gives <=242 edges, arithmetic margin 58. 744 arithmetic profiles, six high-degree checks, known 191-edge witness and 319 seeded path regressions passed. No external or Lean certification. Residual <=190 slack for next target, see S004 and NEXT.md.
+
+- S005: exact local dual <=241, 122714 profile checks, margin 384611; no external or Lean certification.
+- S006: independent audit and compressed certificate, opposite-parity residual and two exact aggregate witnesses.
+- S007: C=0, 3-face closure, interval handshake and dense-fibre identity; both S006 witnesses excluded, replacement interval model fails port saturation.
+- S008: high-high unowned charge, exact local companion-pair capacity, dense-empty fibre capacity; exact separating count-port and typed-square-only models, no <=240 theorem. See S008 and NEXT.md.

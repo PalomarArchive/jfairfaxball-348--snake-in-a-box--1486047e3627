@@ -14,3 +14,5 @@
 - S006 numerical discovery used an overly restrictive symmetric high incidence row 2H_p+2B_p<=T_p, not a necessary cut; no exclusion inferred. Both integer models separately pass correct B_p<=H_p<=B_p+2U in exact verifier. No <=240 claim. S005 <=241 independently audited but no Lean/external certification.
 
 - S007: C<=2 superseded by C=0 via three-edge endpoint path; residual <=488 superseded by <=468 at every D. Both S006 exact aggregate witnesses violate new 3-face closure; D>=5 also fails square intervals. S007 exact interval witness is not full port-feasible (8>6). Restricted numerical port infeasibility is not a theorem. No <=240 claim; no Lean or external acceptance.
+
+- S008: the interrupted S007 chat had actually committed the S007 report; do not duplicate it. The typed-square-only model was found without 3-face closure and fails it (87>2), not a joint countermodel. The count-port model passes closure but lacks one required companion pair per parity. Restricted numerical infeasibility and the 20-second limit do not establish a universal contradiction. No new bound or formal certification.

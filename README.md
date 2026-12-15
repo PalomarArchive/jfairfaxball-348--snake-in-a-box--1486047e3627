@@ -55,3 +55,7 @@ S003 <=243 survived a fresh proof audit. [S004](research/S004_OPERATION_INDEPEND
 ## S007 research checkpoint (15 December 2026)
 
 [S007](research/S007_OPERATION_SQUARE_HANDSHAKE.md) reproduces S005/S006 arithmetic, removes C entirely and derives a 3-face closure capacity and square-edge handshake excluding both S006 aggregate models. A stronger exact interval model survives but fails individual-port saturation. No <=240 proof. Repository research bound remains 241; external 191–247, no Lean kernel or external acceptance. [Exact verifier](research/verification/verify_s007.js); [next session](NEXT.md).
+
+## S008 research checkpoint (15 December 2026)
+
+[S008](research/S008_OPERATION_PORT_SATURATION.md) adds a high-high unowned-square charge, exact companion-pair capacity and dense/empty fibre capacity. Two exact separating models show that square counts and closure can coexist without enough companion pairs, and directed square types can coexist without closure. No <=240 proof; repository research bound 241, external 191–247, no kernel/external acceptance. [Verifier](research/verification/verify_s008.js); [next session](NEXT.md).
