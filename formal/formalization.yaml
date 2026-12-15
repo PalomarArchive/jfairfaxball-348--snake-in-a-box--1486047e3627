@@ -2,7 +2,7 @@
 version: "v0.4"
 project:
   name: "Snake in the nine-dimensional cube"
-  description: "In-progress formalization of the S009 240-edge upper-bound candidate."
+  description: "Internally multi-kernel-certified 240-edge upper bound for induced paths in Q9."
   authors: ["John Fairfax-Ball"]
   license: null
   responsible_maintainers: ["John Fairfax-Ball"]
@@ -31,10 +31,10 @@ related_formalizations:
     relationship: builds-on
     note: "Vendored proof-side shell modules with upstream notice."
 status:
-  scope: "S025 bounded geometry and arithmetic SUCCESS at proof-source 4456495bf6092115304f8c36b7d942a6a57548c3 (run 49649149558); all six structural sums compile. Full certification run 49649149566 active at inspection; headline acceptance not established."
+  scope: "S025 full internal certification SUCCESS at proof-source 4456495bf6092115304f8c36b7d942a6a57548c3; run 49649149566, full Lake, independent headline axiom audit and Comparator (Lean, NanoDa, con-ron) all passed; registry review pending."
   sorry_count: 0
   sorry_in_definitions: 0
-  axioms: []
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
 automation:
   methods:
     - method: agent
@@ -49,7 +49,7 @@ automation:
   spend_usd: "not tracked"
   notes: "Earlier model details not fully tracked; human authorship, metadata and review require owner confirmation."
 fidelity:
-  divergences: "Headline unchanged; end-to-end source candidate, no extra headline assumptions; bounded geometry passed, full certification pending."
+  divergences: "Headline unchanged; unconditional headline matches Challenge; full internal multi-kernel certification passed, no extra axioms."
 review:
   status: self-assessed
   reviewers: []
@@ -60,8 +60,8 @@ alignment:
     - source: "S009 headline"
       lean: Snake240.snake_9_upper
       module: Solution
-      status: partial
-      note: "Unconditional source candidate; all geometry sums compile. Full Lake, independent headline audit and Comparator pending. Challenge remains independent."
+      status: proved
+      note: "Unconditional theorem; full Lake, independent headline audit and Comparator passed at 4456495bf6092115304f8c36b7d942a6a57548c3. Challenge remains independent."
     - source: "S009 local inequality"
       lean: Snake240.gap_of_root_batch
       module: Snake240Arithmetic
