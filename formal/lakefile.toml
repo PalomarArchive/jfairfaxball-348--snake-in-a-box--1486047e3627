@@ -1,6 +1,6 @@
 name = "Snake240"
 version = "0.1.0"
-defaultTargets = ["Snake240Arithmetic", "Snake240Pilot", "Snake240AllDegrees", "Snake240Profile", "Snake240Moment", "Snake240Sum", "Snake240Prefix", "Snake240Shell", "Challenge"]
+defaultTargets = ["Snake240Arithmetic", "Snake240Pilot", "Snake240AllDegrees", "Snake240Profile", "Snake240Moment", "Snake240Sum", "Snake240Prefix", "Snake240Shell", "Challenge", "Solution"]
 
 [[require]]
 name = "mathlib"
@@ -58,3 +58,6 @@ name = "Snake240Sum"
 
 [[lean_lib]]
 name = "Snake240Profile"
+
+[[lean_lib]]
+name = "Solution"
