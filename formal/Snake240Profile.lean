@@ -2983,4 +2983,172 @@ theorem pure_back_direction_inactive (G : CubeSubgraph 9) (hcard : G.S.card = 24
 
 #print axioms pure_back_direction_inactive
 
+set_option maxHeartbeats 4000000 in
+/-- The four owner cuts follow together from actual opposite fibres.
+    No capacity hypotheses or symmetry assumptions are supplied. -/
+theorem actualG1234_sum (G : CubeSubgraph 9) (hcard : G.S.card = 242)
+    (hsnake : G.isSnake = true) :
+    (∑ x ∈ G.Y, actualG1 G x) ≤ 0 ∧
+    (∑ x ∈ G.Y, actualG2 G x) ≤ 0 ∧
+    (∑ x ∈ G.Y, actualG3 G x) ≤ 0 ∧
+    (∑ x ∈ G.Y, actualG4 G x) ≤ 0 := by
+  classical
+  let P (x : Fin 9 → Bool) : Prop := G.yDeg x = 2 ∧ G.eps1 x = 0 ∧
+    G.rCount x = 1 ∧ squareCount G x = 1
+  let Q (x : Fin 9 → Bool) : Prop := G.yDeg x = 2 ∧ G.eps1 x = 1 ∧
+    G.rCount x = 0 ∧ squareCount G x = 1
+  let U := G.Y.filter P
+  let Z := G.Y.filter Q
+  let B := G.Y.filter (fun x => P x ∧ actualProfile G x = [3,3])
+  let f (x : Fin 9 → Bool) := G.yn2Corner (by decide) x
+  let Uc (c : Fin 9 → Bool) := U.filter (fun x => f x = c)
+  let Zc (c : Fin 9 → Bool) := Z.filter (fun x => f x = c)
+  let Bc (c : Fin 9 → Bool) := B.filter (fun x => f x = c)
+  have hBU : B ⊆ U := by
+    intro x hx
+    exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hx).1,(Finset.mem_filter.mp hx).2.1⟩
+  have hUZ : Disjoint U Z := by
+    apply Finset.disjoint_left.mpr
+    intro x hx hz
+    have hu := (Finset.mem_filter.mp hx).2
+    have hz' := (Finset.mem_filter.mp hz).2
+    change G.yDeg x = 2 ∧ G.eps1 x = 0 ∧ G.rCount x = 1 ∧ squareCount G x = 1 at hu
+    change G.yDeg x = 2 ∧ G.eps1 x = 1 ∧ G.rCount x = 0 ∧ squareCount G x = 1 at hz'
+    omega
+  have hUdata : ∀ x ∈ U, f x ∈ G.Y ∧ 7 ≤ G.yDeg (f x) ∧
+      (actualProfile G x = [2,4] ∨ actualProfile G x = [3,3]) := by
+    intro x hx
+    have h := Finset.mem_filter.mp hx
+    obtain ⟨hr,he,hq,ht⟩ := h.2
+    obtain ⟨a,b,hab,hD,hc,hh,_,_,_,_,_⟩ := unmarked_B_geometry G hcard x h.1 hr he hq ht
+    have hf : f x = F (F x a) b := degreeTwo_opposite_eq G x h.1 hr a b hab hD
+    exact ⟨by rwa [hf],by rwa [hf],unmarked_B_profile G hcard hsnake x h.1 hr he hq ht⟩
+  have hZdata : ∀ x ∈ Z, f x ∈ G.Y ∧ 8 ≤ G.yDeg (f x) ∧
+      actualProfile G x = [2,3] := by
+    intro x hx
+    have h := Finset.mem_filter.mp hx
+    obtain ⟨hr,he,hq,ht⟩ := h.2
+    obtain ⟨a,b,hab,hD,hc,hh,_,_,_,_⟩ := marked_degreeTwo_geometry G hcard x h.1 hr he hq
+    have hf : f x = F (F x a) b := degreeTwo_opposite_eq G x h.1 hr a b hab hD
+    exact ⟨by rwa [hf],by rwa [hf],(marked_B_profile G hcard hsnake x h.1 hr he hq).2⟩
+  let cap1 (c : Fin 9 → Bool) : Int := if G.yDeg c ≥ 7 then
+    min (squareCount G c : Int) (count (actualProfile G c) 3 / 2) else 0
+  let cap2 (c : Fin 9 → Bool) : Int := if G.yDeg c ≥ 8 then
+    min (squareCount G c : Int) (min (count (actualProfile G c) 2) (2*count (actualProfile G c) 3)) else 0
+  let cap3 (c : Fin 9 → Bool) : Int := if G.yDeg c ≥ 7 then
+    min (2*(squareCount G c : Int)) (count (actualProfile G c) 2 +
+      count (actualProfile G c) 3 + count (actualProfile G c) 4) else 0
+  let cap4 (c : Fin 9 → Bool) : Int := if G.yDeg c ≥ 7 then
+    2*count (actualProfile G c) 3 else 0
+  have hlocal : ∀ c ∈ G.Y, ((Bc c).card : Int) ≤ cap1 c ∧
+      ((Zc c).card : Int) ≤ cap2 c ∧
+      2*((Uc c).card : Int)+((Zc c).card : Int) ≤ cap3 c ∧
+      4*((Bc c).card : Int)+((Zc c).card : Int) ≤ cap4 c := by
+    intro c hc
+    have hBsub : Bc c ⊆ Uc c := by
+      intro x hx
+      exact Finset.mem_filter.mpr ⟨hBU (Finset.mem_filter.mp hx).1,(Finset.mem_filter.mp hx).2⟩
+    have hdis : Disjoint (Uc c) (Zc c) := by
+      apply Finset.disjoint_left.mpr
+      intro x hx hz
+      exact (Finset.disjoint_left.mp hUZ) (Finset.mem_filter.mp hx).1 (Finset.mem_filter.mp hz).1
+    have hZempty : ¬ 8 ≤ G.yDeg c → Zc c = ∅ := by
+      intro hn
+      apply Finset.eq_empty_iff_forall_notMem.mpr
+      intro x hx
+      have h := Finset.mem_filter.mp hx
+      have hh := (hZdata x h.1).2.1
+      rw [h.2] at hh
+      exact hn hh
+    by_cases h7 : 7 ≤ G.yDeg c
+    · have ho : ∀ x ∈ Uc c ∪ Zc c, OwnerAt G c x := by
+        intro x hx
+        rcases Finset.mem_union.mp hx with hx | hx
+        · have h := Finset.mem_filter.mp hx
+          have hu := Finset.mem_filter.mp h.1
+          exact ⟨hu.1,hu.2.1,hu.2.2.2.2,h.2⟩
+        · have h := Finset.mem_filter.mp hx
+          have hz := Finset.mem_filter.mp h.1
+          exact ⟨hz.1,hz.2.1,hz.2.2.2.2,h.2⟩
+      have hu : ∀ x ∈ Uc c, G.eps1 x = 0 ∧
+          (actualProfile G x = [2,4] ∨ actualProfile G x = [3,3]) := by
+        intro x hx
+        have h := (Finset.mem_filter.mp hx).1
+        exact ⟨(Finset.mem_filter.mp h).2.2.1,(hUdata x h).2.2⟩
+      have hz : ∀ x ∈ Zc c, actualProfile G x = [2,3] :=
+        fun x hx => (hZdata x (Finset.mem_filter.mp hx).1).2.2
+      have hb : ∀ x ∈ Bc c, actualProfile G x = [3,3] :=
+        fun x hx => (Finset.mem_filter.mp (Finset.mem_filter.mp hx).1).2.2
+      have h := owner_local_pack G c hc h7 (Uc c) (Zc c) (Bc c) hdis hBsub ho hu hz hb
+      dsimp only at h
+      by_cases h8 : 8 ≤ G.yDeg c
+      · simpa [cap1,cap2,cap3,cap4,h7,h8] using h
+      · have hze := hZempty h8
+        refine ⟨?_,?_,?_,?_⟩
+        · simpa [cap1,h7] using h.1
+        · simp [cap2,h8,hze]
+        · simpa [cap3,h7] using h.2.2.1
+        · simpa [cap4,h7] using h.2.2.2
+    · have hue : Uc c = ∅ := by
+        apply Finset.eq_empty_iff_forall_notMem.mpr
+        intro x hx
+        have h := Finset.mem_filter.mp hx
+        have hh := (hUdata x h.1).2.1
+        rw [h.2] at hh
+        exact h7 hh
+      have hbe : Bc c = ∅ := by
+        apply Finset.eq_empty_iff_forall_notMem.mpr
+        intro x hx
+        have hh := hBsub hx
+        rw [hue] at hh
+        simp at hh
+      have h8 : ¬ 8 ≤ G.yDeg c := by omega
+      simp [cap1,cap2,cap3,cap4,h7,h8,hue,hbe,hZempty h8]
+  have hUtr : (∑ c ∈ G.Y, ((Uc c).card : Int)) = U.card :=
+    finite_transport_card U G.Y f (fun x hx => (hUdata x hx).1)
+  have hZtr : (∑ c ∈ G.Y, ((Zc c).card : Int)) = Z.card :=
+    finite_transport_card Z G.Y f (fun x hx => (hZdata x hx).1)
+  have hBtr : (∑ c ∈ G.Y, ((Bc c).card : Int)) = B.card :=
+    finite_transport_card B G.Y f (fun x hx => (hUdata x (hBU hx)).1)
+  have hUs : (∑ x ∈ G.Y, actualU G x) = U.card := by
+    rw [← incidence_indicator G.Y P]
+    apply Finset.sum_congr rfl
+    intro x hx
+    simp [actualU,P,flag,Bool.and_eq_true,beq_iff_eq,and_assoc]
+  have hZs : (∑ x ∈ G.Y, actualZ G x) = Z.card := by
+    rw [← incidence_indicator G.Y Q]
+    apply Finset.sum_congr rfl
+    intro x hx
+    simp [actualZ,Q,flag,Bool.and_eq_true,beq_iff_eq,and_assoc]
+  have hBs : (∑ x ∈ G.Y, actualB33 G x) = B.card := by
+    rw [← incidence_indicator G.Y (fun x => P x ∧ actualProfile G x = [3,3])]
+    apply Finset.sum_congr rfl
+    intro x hx
+    by_cases hu : P x <;> by_cases hb : actualProfile G x = [3,3] <;>
+      simp [actualB33,actualU,P,flag,Bool.and_eq_true,beq_iff_eq,and_assoc] at hu ⊢ <;>
+      simp_all
+  have h1 := Finset.sum_le_sum (fun c hc => (hlocal c hc).1)
+  have h2 := Finset.sum_le_sum (fun c hc => (hlocal c hc).2.1)
+  have h3 := Finset.sum_le_sum (fun c hc => (hlocal c hc).2.2.1)
+  have h4 := Finset.sum_le_sum (fun c hc => (hlocal c hc).2.2.2)
+  rw [hBtr] at h1
+  rw [hZtr] at h2
+  rw [Finset.sum_add_distrib,← Finset.mul_sum,hUtr,hZtr] at h3
+  rw [Finset.sum_add_distrib,← Finset.mul_sum,hBtr,hZtr] at h4
+  refine ⟨?_,?_,?_,?_⟩
+  · change (∑ x ∈ G.Y, actualB33 G x - cap1 x) ≤ 0
+    rw [Finset.sum_sub_distrib,hBs]
+    omega
+  · change (∑ x ∈ G.Y, actualZ G x - cap2 x) ≤ 0
+    rw [Finset.sum_sub_distrib,hZs]
+    omega
+  · change (∑ x ∈ G.Y, 2*actualU G x + actualZ G x - cap3 x) ≤ 0
+    rw [Finset.sum_sub_distrib,Finset.sum_add_distrib,← Finset.mul_sum,hUs,hZs]
+    omega
+  · change (∑ x ∈ G.Y, 4*actualB33 G x + actualZ G x - cap4 x) ≤ 0
+    rw [Finset.sum_sub_distrib,Finset.sum_add_distrib,← Finset.mul_sum,hBs,hZs]
+    omega
+
+#print axioms actualG1234_sum
+
 end Snake240
