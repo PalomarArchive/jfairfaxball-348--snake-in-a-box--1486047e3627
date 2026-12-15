@@ -1,4 +1,8 @@
-import Lean
+module
+
+public import Lean
+
+public section
 
 /- S013: finite arithmetic component ONLY. No claim about geometry. -/
 namespace Snake240
