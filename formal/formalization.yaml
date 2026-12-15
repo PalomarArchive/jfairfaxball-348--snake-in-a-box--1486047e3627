@@ -31,7 +31,7 @@ related_formalizations:
     relationship: builds-on
     note: "Vendored proof-side shell modules with upstream notice."
 status:
-  scope: "S023 bulk repair 67bffcad2923ad9b3b376d95b32ee3e63655143c; arithmetic succeeded, geometry and full certification pending. No kernel acceptance."
+  scope: "S024 proof-source 4456495bf6092115304f8c36b7d942a6a57548c3; S023 arithmetic passed, geometry and full build failed at three local proof sites; S024 repairs awaiting exact CI. No kernel acceptance."
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: []
@@ -45,7 +45,7 @@ automation:
         wall_time: "not tracked"
         spend_usd: "not tracked"
         hardware: "GitHub-hosted runners"
-      prompting_notes: "Owner-directed S014/S015/S016/S017/S018/S019/S020/S021/S022/S023 proof formalization; AI-generated code and audits."
+      prompting_notes: "Owner-directed S014/S015/S016/S017/S018/S019/S020/S021/S022/S023/S024 proof formalization; AI-generated code and audits."
   spend_usd: "not tracked"
   notes: "Earlier model details not fully tracked; human authorship, metadata and review require owner confirmation."
 fidelity:
