@@ -59,3 +59,7 @@ Code pin `8b9284939a134661f4576cfb87a03d30561610c1`. S020 conditional contradict
 
 ## S022 — Final Assembly (2026-12-15)
 At code checkpoint `22b03643d6218e81a1738652b58ad05c55b40eb7`, all six structural sums and independent unconditional Solution have source-level proof candidates. S021 owner-cut errors repaired in source; closure uses isolated triples, four-set overlap, double-column index capacity, degree-three endpoint injection, and exact transport. Full kernel/axiom/Comparator verification pending; no certified headline claim. S009, S005 and S014 arithmetic preserved. See [S022 report](S022_OPERATION_FINAL_ASSEMBLY.md).
+
+
+## S023 — Kernel Acceptance (15 December 2026)
+Bulk compiler repairs at `67bffcad2923ad9b3b376d95b32ee3e63655143c`. Prior geometry run 49644797261 failed; full run 49644883549 cancelled before axiom audit and Comparator. New bounded run 49646707957 arithmetic passed; geometry and full run 49646707761 pending at report. All six sums remain source candidates until successful module and independent Solution build. No certified headline or external acceptance. S009, S005 and S014 unchanged. See S023_OPERATION_KERNEL_ACCEPTANCE.md and NEXT.md.
