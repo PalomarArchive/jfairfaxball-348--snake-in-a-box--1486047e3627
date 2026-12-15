@@ -929,6 +929,7 @@ theorem active_direction_cap (p : Fin 242 → Fin 9 → Bool)
   have hm := Finset.card_erase_add_one (Finset.min'_mem I hI)
   change (I.erase m).card + 1 = I.card at hm
   have hIc : I.card ≤ D.card := Finset.card_image_le
+  change G.rCount x + 1 ≤ D.card
   omega
 
 theorem actual_q_range (p : Fin 242 → Fin 9 → Bool)
@@ -1169,7 +1170,11 @@ theorem blockMass_symm (G : CubeSubgraph 9) (x : Fin 9 → Bool)
   intro j hj
   apply Finset.sum_congr rfl
   intro i hi
-  rw [squarePorts_symm G x i j (ha hi) (hb hj)]
+  have he := squarePorts_symm G x i j (ha hi) (hb hj)
+  by_cases h : j ∈ squarePorts G x i
+  · simp [h,he.mp h]
+  · have h' : i ∉ squarePorts G x j := fun h' => h (he.mpr h')
+    simp [h,h']
 
 theorem blockMass_union_right (G : CubeSubgraph 9) (x : Fin 9 → Bool)
     (A B C : Finset (Fin 9)) (hd : Disjoint B C) :
@@ -1210,15 +1215,15 @@ theorem blockMass_diagonal_cap (G : CubeSubgraph 9) (x : Fin 9 → Bool)
     _ ≤ ∑ _i ∈ A, ((A.card : Int)-1) := by
       apply Finset.sum_le_sum
       intro i hi
-      rw [incidence_indicator]
       have hsub : A.filter (fun j => j ∈ squarePorts G x i) ⊆ A.erase i := by
         intro j hj
         have hh := Finset.mem_filter.mp hj
         exact Finset.mem_erase.mpr ⟨(Finset.mem_filter.mp hh.2).2.1,hh.1⟩
       have hc := Finset.card_le_card hsub
       have he := Finset.card_erase_add_one hi
-      omega
-    _ = _ := by simp [nsmul_eq_mul]
+      have hbound : ((A.filter (fun j => j ∈ squarePorts G x i)).card : Int) ≤ (A.card : Int)-1 := by omega
+      exact (incidence_indicator A (fun j => j ∈ squarePorts G x i)).trans_le hbound
+    _ = _ := by simp [nsmul_eq_mul] <;> ring
 
 theorem portMass_cap (G : CubeSubgraph 9) (x : Fin 9 → Bool)
     (hx : x ∈ G.Y) (A : Finset (Fin 9)) (ha : A ⊆ nonleafDirs G x) :
@@ -1231,7 +1236,7 @@ theorem portMass_cap (G : CubeSubgraph 9) (x : Fin 9 → Bool)
       have h := Finset.mem_filter.mp (ha hi)
       have hc := squarePorts_nonleaf_cap G x i hx h.1 h.2
       omega
-    _ = _ := by simp [nsmul_eq_mul]
+    _ = _ := by simp [nsmul_eq_mul] <;> ring
 
 /-- Split the square graph on H into J and H\J. This yields all
     incidence-capacity bounds, before choosing a degree class. -/
@@ -1290,7 +1295,7 @@ theorem portMass_subset_bounds (G : CubeSubgraph 9) (x : Fin 9 → Bool)
   have ho0 := portMass_nonneg G x O
   have hsCap := portMass_cap G x hx J hj
   have hoCap := portMass_cap G x hx O hO
-  change s + portMass G x O = 2*t at ht
+  change 2*t = s + portMass G x O at ht
   change s = _ at hJ
   change 0 ≤ s at hs0
   change s ≤ _ at hsCap
@@ -1369,9 +1374,10 @@ theorem actual_interval_bounds (G : CubeSubgraph 9) (x : Fin 9 → Bool)
             have hm := Finset.mem_filter.mp hi
             have ho := squarePorts_overlap G x i hx (Finset.mem_filter.mp hm.1).2
             omega
-          _ = _ := by simp [hn,nsmul_eq_mul]
+          _ = _ := by simp [hn,nsmul_eq_mul] <;> ring
       have hz' : count (actualProfile G x) k ≠ 0 := hz
-      simp only [lower,upper,beq_iff_eq,hz',hk,Bool.false_or,if_false]
+      have hg : (count (actualProfile G x) k == 0 || k == 1) = false := by simp [hz',hk]
+      simp only [lower,upper,hg,Bool.false_eq_true,if_false]
       change max (max 0 (t-choose2 (h-n)))
           (max (2*t-(h-n)*(h-1)) (n*lo (G.yDeg x) k)) ≤ classMass G x k ∧
         classMass G x k ≤ min (min (2*t) (n*(h-1))) (min (n*((k : Int)-1)) (t+choose2 n))
