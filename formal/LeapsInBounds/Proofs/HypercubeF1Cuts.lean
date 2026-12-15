@@ -650,7 +650,6 @@ public theorem yn1_snake_bound (hn : 6 ≤ n) (hsnake : G.isSnake = true)
 /-! ### `Y_{n-2}` structure: `r(x) ≥ 1`, `8`-cycle / `E_c` exclusion, and Claims A.3 & A.4 -/
 
 /-- For `x ∈ Y_{n-2}`, extract its two distinct `Y`-neighbor coordinates `p ≠ q`. -/
-/-- S020 visibility change: reuse the upstream MIT degree-two local geometry without duplicating proofs. -/
 public lemma yn2_exists_pair (hn : 2 ≤ n) {x : Fin n → Bool} (hx : x ∈ G.Ym (n - 2)) :
     ∃ p q : Fin n, p ≠ q ∧ flip x p ∈ G.Y ∧ flip x q ∈ G.Y ∧
       ∀ k : Fin n, k ≠ p → k ≠ q → flip x k ∈ G.S := by
