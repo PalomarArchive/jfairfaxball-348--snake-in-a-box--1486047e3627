@@ -35,3 +35,7 @@ Sources: [live record table](https://www.minortriad.com/snake/), [Leaps in Bound
 Start with [AGENTS.md](AGENTS.md), [NEXT.md](NEXT.md), [research/BASELINE.md](research/BASELINE.md) and [research/ROADMAP.md](research/ROADMAP.md). See [research/LOG.md](research/LOG.md) for session history. Store machine-readable witnesses in certificates/, implementations in src/, tests in tests/, and dated evidence in experiments/.
 
 No new record or proof is claimed at bootstrap. Reproduction, original results and conjectures are separate. Prefer portable certificates, bounded reproducible experiments and mathematical progress over indefinite brute force.
+
+## S003 research checkpoint (15 December 2026)
+
+External record remains 191–247. A self-contained paper derivation in [Operation Parity Lock](research/S003_OPERATION_PARITY_LOCK.md) gives the provisional upper bound 243, pending independent audit and formal verification. Do not claim an externally certified record. See [theorem register](research/THEOREM_REGISTER.md), [master findings](research/MASTER_FINDINGS.md), [open questions](research/OPEN_QUESTIONS.md), [corrections](research/CORRECTIONS.md), and [S004 prompt](NEXT.md).
