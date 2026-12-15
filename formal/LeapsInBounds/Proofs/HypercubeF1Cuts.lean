@@ -1229,7 +1229,7 @@ public lemma yn2_r1_data (hn : 2 ≤ n) (h8 : 8 < G.S.card) {x : Fin n → Bool}
     hpairUniq, hotherAB, hi0_xor, hj0_xor, hc_not_int⟩⟩
 
 /-- Canonical fourth square corner `c(x)` for `x ∈ Y_{n-2}` (defined via `yn2_exists_pair`). -/
-public noncomputable def yn2Corner (hn : 2 ≤ n) (x : Fin n → Bool) : Fin n → Bool :=
+@[expose] public noncomputable def yn2Corner (hn : 2 ≤ n) (x : Fin n → Bool) : Fin n → Bool :=
   if h : x ∈ G.Ym (n - 2) then
     let p := Classical.choose (G.yn2_exists_pair hn h)
     let q := Classical.choose (Classical.choose_spec (G.yn2_exists_pair hn h))
