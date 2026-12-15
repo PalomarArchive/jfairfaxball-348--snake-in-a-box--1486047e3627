@@ -3542,10 +3542,11 @@ theorem pure_fibre_card (G : CubeSubgraph 9) (hcard : G.S.card = 242)
     rw [hh]
     exact ⟨(exteriorDirs_card G x).trans (hspec x hx).1.2.1,(hspec x hx).1,rfl⟩
   have hD : D.card ≤ 5 := by
-    have hh := Finset.card_le_card (Finset.sdiff_subset : D ⊆ snakeDirs G y)
+    have hh : D.card ≤ (snakeDirs G y).card :=
+      Finset.card_le_card (Finset.sdiff_subset : D ⊆ snakeDirs G y)
     rw [snakeDirs_card] at hh
     have hd := G.sDeg_add_yDeg y
-    omega
+    exact hh.trans (by omega : G.sDeg y ≤ 5)
   have hc := triple_family_small_cap D T hD hT
     (fun B _ hB => pure_four_overlap G y T hsource B hB)
   rw [hTcard] at hc
@@ -3843,7 +3844,7 @@ theorem pure_column_hits_le_two (G : CubeSubgraph 9) (hcard : G.S.card = 242)
   have hb : B.card = 1 := pure_base_laterals G x hx.1 hx.2.1 hx.2.2.1 hx.2.2.2.1 j hj
   have hEq : A = D \ B := by
     ext i
-    simp [A,B,G.mem_Y]
+    simp [A,B,G.mem_Y] <;> tauto
   have ha : A.card = 2 := by
     have hBsub : B ⊆ D := Finset.filter_subset _ _
     rw [hEq,Finset.card_sdiff_of_subset hBsub,hb]
@@ -4396,8 +4397,21 @@ theorem pure_regular_fibre_bound (p : Fin 242 → Fin 9 → Bool)
     change O.card ≤ if D.card = 3 then 1 else if D.card = 4 then 2
       else if D.card = 5 then 5 else 0 at hsmall
     have hcap : (O.card : Int) ≤ closureBudget (D.card : Int) := by
-      by_cases h3 : D.card = 3 <;> by_cases h4 : D.card = 4 <;> by_cases h5 : D.card = 5 <;>
-        simp [closureBudget,beq_iff_eq,h3,h4,h5] at hsmall ⊢ <;> omega
+      have e3 : ((D.card : Int) = 3) ↔ D.card = 3 := by norm_cast
+      have e4 : ((D.card : Int) = 4) ↔ D.card = 4 := by norm_cast
+      have e5 : ((D.card : Int) = 5) ↔ D.card = 5 := by norm_cast
+      simp only [closureBudget,beq_iff_eq,e3,e4,e5]
+      by_cases h3 : D.card = 3
+      · simp only [h3,if_true] at hsmall ⊢
+        exact_mod_cast hsmall
+      · by_cases h4 : D.card = 4
+        · simp only [h3,h4,if_false,if_true] at hsmall ⊢
+          exact_mod_cast hsmall
+        · by_cases h5 : D.card = 5
+          · simp only [h3,h4,h5,if_false,if_true] at hsmall ⊢
+            exact_mod_cast hsmall
+          · simp only [h3,h4,h5,if_false] at hsmall ⊢
+            exact_mod_cast hsmall
     have hdm : (D.card : Int) ≤ m := isolated_direction_cap p hp y
     have hm5 : m ≤ 5 := by
       have hr4 := hr.1
