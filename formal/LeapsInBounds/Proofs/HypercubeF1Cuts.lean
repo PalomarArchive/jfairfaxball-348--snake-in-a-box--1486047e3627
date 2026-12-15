@@ -650,7 +650,8 @@ public theorem yn1_snake_bound (hn : 6 ≤ n) (hsnake : G.isSnake = true)
 /-! ### `Y_{n-2}` structure: `r(x) ≥ 1`, `8`-cycle / `E_c` exclusion, and Claims A.3 & A.4 -/
 
 /-- For `x ∈ Y_{n-2}`, extract its two distinct `Y`-neighbor coordinates `p ≠ q`. -/
-private lemma yn2_exists_pair (hn : 2 ≤ n) {x : Fin n → Bool} (hx : x ∈ G.Ym (n - 2)) :
+/-- S020 visibility change: reuse the upstream MIT degree-two local geometry without duplicating proofs. -/
+public lemma yn2_exists_pair (hn : 2 ≤ n) {x : Fin n → Bool} (hx : x ∈ G.Ym (n - 2)) :
     ∃ p q : Fin n, p ≠ q ∧ flip x p ∈ G.Y ∧ flip x q ∈ G.Y ∧
       ∀ k : Fin n, k ≠ p → k ≠ q → flip x k ∈ G.S := by
   have hxs : G.sDeg x = n - 2 := (Finset.mem_filter.mp hx).2
@@ -672,7 +673,7 @@ private lemma yn2_exists_pair (hn : 2 ≤ n) {x : Fin n → Bool} (hx : x ∈ G.
 
 /-- Any `x ∈ Y_{n-2}` with `ε_1(x) = 0` and `twoR x = 0` traps `S` inside a closed component
 of size at most `4(n - 2)`. Hence `4(n - 2) < |S|` implies `twoR x ≥ 2`. -/
-private lemma yn2_twoR_pos (hn : 5 ≤ n) (hbig : 4 * (n - 2) < G.S.card)
+public lemma yn2_twoR_pos (hn : 5 ≤ n) (hbig : 4 * (n - 2) < G.S.card)
     {x : Fin n → Bool} (hx : x ∈ G.Ym (n - 2)) (heps : G.eps1 x = 0) :
     2 ≤ G.twoR x := by
   have heven := G.even_twoR x
@@ -922,7 +923,7 @@ private lemma yn2_twoR_pos (hn : 5 ≤ n) (hbig : 4 * (n - 2) < G.S.card)
   omega
 
 /-- Detailed local structure of `x ∈ Y_{n-2}` with `ε_1(x) = 0` and `twoR x = 2`. -/
-private structure Yn2R1Data (x : Fin n → Bool) where
+public structure Yn2R1Data (x : Fin n → Bool) where
   p : Fin n
   q : Fin n
   i0 : Fin n
@@ -948,7 +949,7 @@ private structure Yn2R1Data (x : Fin n → Bool) where
   hc_not_int : flip (flip x p) q ∉ G.S \ G.E0
 
 /-- Construct `Yn2R1Data` for any `x ∈ Y_{n-2}` with `ε_1(x) = 0`, `twoR x = 2`, `8 < |S|`. -/
-private lemma yn2_r1_data (hn : 2 ≤ n) (h8 : 8 < G.S.card) {x : Fin n → Bool}
+public lemma yn2_r1_data (hn : 2 ≤ n) (h8 : 8 < G.S.card) {x : Fin n → Bool}
     (hx : x ∈ G.Ym (n - 2)) (heps : G.eps1 x = 0) (hr1 : G.twoR x = 2) :
     Nonempty (G.Yn2R1Data x) := by
   have hxS : x ∉ G.S := G.mem_Y.mp (Finset.mem_filter.mp hx).1
@@ -1229,7 +1230,7 @@ private lemma yn2_r1_data (hn : 2 ≤ n) (h8 : 8 < G.S.card) {x : Fin n → Bool
     hpairUniq, hotherAB, hi0_xor, hj0_xor, hc_not_int⟩⟩
 
 /-- Canonical fourth square corner `c(x)` for `x ∈ Y_{n-2}` (defined via `yn2_exists_pair`). -/
-private noncomputable def yn2Corner (hn : 2 ≤ n) (x : Fin n → Bool) : Fin n → Bool :=
+public noncomputable def yn2Corner (hn : 2 ≤ n) (x : Fin n → Bool) : Fin n → Bool :=
   if h : x ∈ G.Ym (n - 2) then
     let p := Classical.choose (G.yn2_exists_pair hn h)
     let q := Classical.choose (Classical.choose_spec (G.yn2_exists_pair hn h))
@@ -1237,7 +1238,7 @@ private noncomputable def yn2Corner (hn : 2 ≤ n) (x : Fin n → Bool) : Fin n 
   else x
 
 /-- `yn2Corner x` agrees with `flip (flip x d.p) d.q` for any `d : Yn2R1Data x`. -/
-private lemma yn2Corner_eq (hn : 2 ≤ n) {x : Fin n → Bool} (hx : x ∈ G.Ym (n - 2)) (d : G.Yn2R1Data x) :
+public lemma yn2Corner_eq (hn : 2 ≤ n) {x : Fin n → Bool} (hx : x ∈ G.Ym (n - 2)) (d : G.Yn2R1Data x) :
     G.yn2Corner hn x = flip (flip x d.p) d.q := by
   simp only [yn2Corner, hx, ↓reduceDIte]
   set p' := Classical.choose (G.yn2_exists_pair (by omega) hx)
@@ -1256,7 +1257,7 @@ private lemma yn2Corner_eq (hn : 2 ≤ n) {x : Fin n → Bool} (hx : x ∈ G.Ym 
   · exact absurd (hp'.trans hq'.symm) hspec.1
 
 /-- `|Ec| ≤ |E0|` where `Ec = {x ∈ Y_{n-2} | ε_1(x) = 0 ∧ twoR x = 2 ∧ yn2Corner x ∈ E_0}`. -/
-private lemma Ec_card_le_E0 (hn : 2 ≤ n) (h8 : 8 < G.S.card) :
+public lemma Ec_card_le_E0 (hn : 2 ≤ n) (h8 : 8 < G.S.card) :
     ((G.Ym (n - 2)).filter fun x => G.eps1 x = 0 ∧ G.twoR x = 2 ∧ G.yn2Corner (by omega) x ∈ G.E0).card ≤ G.E0.card := by
   let Ec := (G.Ym (n - 2)).filter fun x => G.eps1 x = 0 ∧ G.twoR x = 2 ∧ G.yn2Corner (by omega) x ∈ G.E0
   have himg : Ec.image (G.yn2Corner (by omega)) ⊆ G.E0 := by
@@ -1369,7 +1370,7 @@ private lemma Ec_card_le_E0 (hn : 2 ≤ n) (h8 : 8 < G.S.card) :
 
 /-- Helper: for `x ∈ Y_{n-2}` with `d : Yn2R1Data x` and `c = flip (flip x d.p) d.q ∈ Y`,
 compute `sDeg(a) + sDeg(b) = 2n - 6` and `sDeg(c) ≤ 2`. -/
-private lemma yn2_r1_degrees (hn : 7 ≤ n) {x : Fin n → Bool} (hx : x ∈ G.Ym (n - 2))
+public lemma yn2_r1_degrees (hn : 7 ≤ n) {x : Fin n → Bool} (hx : x ∈ G.Ym (n - 2))
     (d : G.Yn2R1Data x) (hcY : flip (flip x d.p) d.q ∈ G.Y) :
     let a := flip x d.p
     let b := flip x d.q
