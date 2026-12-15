@@ -9,3 +9,5 @@
 1. Independently audit <=241 and formalize exact dual; complete prior-art comparison.
 2. Exclude 241 edges: opposite parity, 242 vertices, residual <=498. Separate D=3 matching/double ownership from D>=5 unique ownership. Derive stronger parity cuts and exact dual or retain necessary aggregate countermodel.
 3. Earlier fibre, construction and general-dimension questions remain open.
+
+- S005 close-out refinement: marked B opposite degree >=8 together with unmarked B opposite degree >=7 implies global D0=0. An adjacent second B would have a low opposite, and an opposite B would have degree >=7. Thus all B squares have unique ownership even at D=3; C alone remains in the opposite-parity matching correction. This supersedes earlier suggestions that duplicate B ownership might occur; S004 inequality remains valid. Residual upper limit 498 unchanged.
