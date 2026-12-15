@@ -2219,4 +2219,165 @@ theorem actualG5_sum (G : CubeSubgraph 9) (hcard : G.S.card = 242) :
 #print axioms B_degreeTwo_companion
 #print axioms actualG5_sum
 
+/- S021: owner separation without assuming any disjointness of marked pairs. -/
+theorem snake_dir_of_not_exterior (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (i : Fin 9) (hi : i ∉ exteriorDirs G x) : F x i ∈ G.S := by
+  by_contra h
+  exact hi (Finset.mem_filter.mpr ⟨Finset.mem_univ _,G.mem_Y.mpr h⟩)
+
+theorem three_snake_neighbors_exterior (G : CubeSubgraph 9)
+    (v : Fin 9 → Bool) (a b c : Fin 9) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
+    (ha : F v a ∈ G.S) (hb : F v b ∈ G.S) (hc : F v c ∈ G.S) : v ∈ G.Y := by
+  apply G.mem_Y.mpr
+  intro hv
+  have hs : ({a,b,c} : Finset (Fin 9)) ⊆ snakeDirs G v := by
+    intro i hi
+    simp only [Finset.mem_insert,Finset.mem_singleton] at hi
+    rcases hi with rfl | rfl | rfl
+    · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,ha⟩
+    · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,hb⟩
+    · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,hc⟩
+  have h := Finset.card_le_card hs
+  rw [snakeDirs_card,G.sDeg_of_mem_S hv] at h
+  have h3 : ({a,b,c} : Finset (Fin 9)).card = 3 := by
+    simp [hab,hac,hbc]
+  rw [h3] at h
+  split at h <;> omega
+
+theorem unmarked_base_internal (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (he : G.eps1 x = 0) (i : Fin 9) (hi : F x i ∈ G.S) :
+    (snakeDirs G (F x i)).card = 2 := by
+  have hE : F x i ∉ G.E0 := by
+    intro h
+    have hm : i ∈ Finset.univ.filter (fun j : Fin 9 => F x j ∈ G.E0) :=
+      Finset.mem_filter.mpr ⟨Finset.mem_univ _,h⟩
+    have hp := Finset.card_pos.mpr ⟨i,hm⟩
+    change 0 < G.eps1 x at hp
+    omega
+  rw [snakeDirs_card,G.sDeg_of_mem_S hi]
+  simp [hE]
+
+/-- S009 shared-base contradiction, in coordinates relative to the first
+    owner. In fact q=1 is unnecessary: an internal common base has a
+    second S-neighbour outside the three displayed directions, and that
+    neighbour would have three S-neighbours. No marked-marked separation. -/
+theorem unmarked_shared_owner_impossible (G : CubeSubgraph 9)
+    (x : Fin 9 → Bool) (a b j : Fin 9)
+    (hab : a ≠ b) (haj : a ≠ j) (hbj : b ≠ j)
+    (hx : x ∈ G.Y) (he : G.eps1 x = 0)
+    (hD : exteriorDirs G x = {a,b})
+    (hx' : F (F x j) b ∈ G.Y)
+    (hD' : exteriorDirs G (F (F x j) b) = {a,j}) : False := by
+  classical
+  let v := F x j
+  let x' := F v b
+  have hvS : v ∈ G.S := snake_dir_of_not_exterior G x j (by rw [hD]; simp [haj.symm,hbj.symm])
+  have hvcard : (snakeDirs G v).card = 2 := unmarked_base_internal G x he j hvS
+  have hjY : F v j ∈ G.Y := by rw [show F v j = x from flip_self x j]; exact hx
+  have hbY : F v b ∈ G.Y := hx'
+  have hget : ∃ k ∈ snakeDirs G v, k ≠ a := by
+    by_contra hn
+    have hsub : snakeDirs G v ⊆ {a} := by
+      intro k hk
+      apply Finset.mem_singleton.mpr
+      by_contra hka
+      exact hn ⟨k,hk,hka⟩
+    have hh := Finset.card_le_card hsub
+    rw [hvcard,Finset.card_singleton] at hh
+    omega
+  obtain ⟨k,hk,hka⟩ := hget
+  have hwS : F v k ∈ G.S := (Finset.mem_filter.mp hk).2
+  have hkj : k ≠ j := by
+    intro h
+    rw [h] at hwS
+    exact G.mem_Y.mp hjY hwS
+  have hkb : k ≠ b := by
+    intro h
+    rw [h] at hwS
+    exact G.mem_Y.mp hbY hwS
+  have hxk : F x k ∈ G.S := snake_dir_of_not_exterior G x k (by rw [hD]; simp [hka,hkb])
+  have hx'k : F x' k ∈ G.S := snake_dir_of_not_exterior G x' k (by rw [show exteriorDirs G x' = {a,j} from hD']; simp [hka,hkj])
+  let w := F v k
+  have hwk : F w k ∈ G.S := by rw [show F w k = v from flip_self v k]; exact hvS
+  have hwj : F w j ∈ G.S := by
+    change F (F v k) j ∈ G.S
+    rw [flip_comm v k j,show F v j = x from flip_self x j]
+    exact hxk
+  have hwb : F w b ∈ G.S := by
+    change F (F v k) b ∈ G.S
+    rw [flip_comm v k b]
+    exact hx'k
+  exact G.mem_Y.mp (three_snake_neighbors_exterior G w k j b hkj hkb hbj.symm hwk hwj hwb) hwS
+
+/-- The opposite of a pure three-face lies in Y and its three back
+    directions are S directions. This uses only the missing square count. -/
+theorem pure_threeFace_target (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (a b c : Fin 9) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
+    (hD : exteriorDirs G x = {a,b,c}) (ht : squareCount G x = 0) :
+    let y := F (F (F x a) b) c
+    y ∈ G.Y ∧ ({a,b,c} : Finset (Fin 9)) ⊆ snakeDirs G y := by
+  classical
+  have hY : ∀ i ∈ ({a,b,c} : Finset (Fin 9)), F x i ∈ G.Y := by
+    intro i hi
+    rw [← hD] at hi
+    exact (Finset.mem_filter.mp hi).2
+  have hp : ∀ i j : Fin 9, i ≠ j → i ∈ ({a,b,c} : Finset (Fin 9)) →
+      j ∈ ({a,b,c} : Finset (Fin 9)) → F (F x i) j ∈ G.S := by
+    intro i j hij hi hj
+    by_contra h
+    have hm : (i,j) ∈ emptyPairs G x := Finset.mem_filter.mpr
+      ⟨Finset.mem_univ _,hij,hY i hi,hY j hj,G.mem_Y.mpr h⟩
+    have hpos := Finset.card_pos.mpr ⟨(i,j),hm⟩
+    have htwo := two_mul_squareCount G x
+    omega
+  let y := F (F (F x a) b) c
+  have ha : F y a ∈ G.S := by
+    change F (F (F (F x a) b) c) a ∈ G.S
+    rw [flip_comm (F (F x a) b) c a,flip_comm (F x a) b a,flip_self]
+    exact hp b c hbc (by simp) (by simp)
+  have hb : F y b ∈ G.S := by
+    change F (F (F (F x a) b) c) b ∈ G.S
+    rw [flip_comm (F (F x a) b) c b,flip_self]
+    exact hp a c hac (by simp) (by simp)
+  have hc : F y c ∈ G.S := by
+    change F (F (F (F x a) b) c) c ∈ G.S
+    rw [flip_self]
+    exact hp a b hab (by simp) (by simp)
+  refine ⟨three_snake_neighbors_exterior G y a b c hab hac hbc ha hb hc,?_⟩
+  intro i hi
+  simp only [Finset.mem_insert,Finset.mem_singleton] at hi
+  rcases hi with rfl | rfl | rfl
+  · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,ha⟩
+  · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,hb⟩
+  · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,hc⟩
+
+/-- Available isolated ports satisfy the actual closure budget's m.
+    Use the already proved path-index injection, not an unproved forest. -/
+theorem isolated_direction_cap (p : Fin 242 → Fin 9 → Bool)
+    (hp : IsSnake (L := 241) p) (x : Fin 9 → Bool) :
+    let G := CubeSubgraph.ofSnake hp (by decide)
+    ((snakeDirs G x \ activeDirs G x).card : Int) ≤
+      if (G.rCount x : Int) == 0 then 9-(G.yDeg x : Int)
+      else max 0 (8-(G.yDeg x : Int)-(G.rCount x : Int)) := by
+  let G := CubeSubgraph.ofSnake hp (by decide)
+  change ((snakeDirs G x \ activeDirs G x).card : Int) ≤ _
+  have hsub := activeDirs_subset G x
+  rw [Finset.card_sdiff_of_subset hsub,snakeDirs_card]
+  have hcard := Finset.card_le_card hsub
+  rw [snakeDirs_card] at hcard
+  have hd := G.sDeg_add_yDeg x
+  by_cases hq : G.rCount x = 0
+  · simp [hq]
+    omega
+  · have h := active_direction_cap p hp x (by omega)
+    change G.rCount x + 1 ≤ (activeDirs G x).card at h
+    have hq' : (G.rCount x : Int) ≠ 0 := by exact_mod_cast hq
+    simp only [beq_iff_eq,hq',if_false]
+    omega
+
+#print axioms three_snake_neighbors_exterior
+#print axioms unmarked_shared_owner_impossible
+#print axioms pure_threeFace_target
+#print axioms isolated_direction_cap
+
 end Snake240
