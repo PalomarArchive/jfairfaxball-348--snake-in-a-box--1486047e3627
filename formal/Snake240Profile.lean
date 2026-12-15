@@ -3892,4 +3892,142 @@ theorem pure_double_cols_le_two (p : Fin 242 → Fin 9 → Bool)
 #print axioms pure_column_hits_le_two
 #print axioms pure_double_cols_le_two
 
+
+/-- No diagonal of a pure source has an S neighbour in the source
+    triple: flipping back gives the opposite or a source single. -/
+theorem pure_diagonal_inside_Y (G : CubeSubgraph 9) (hcard : G.S.card = 242)
+    (x : Fin 9 → Bool) (hx : PureSource G x) (i j : Fin 9)
+    (hi : i ∈ exteriorDirs G x) (hj : j ∈ exteriorDirs G x) :
+    F (F (pureOpposite G x) i) j ∈ G.Y := by
+  by_cases hij : i = j
+  · subst j
+    rw [flip_self]
+    exact (pureOpposite_geometry G hcard x hx).1
+  obtain ⟨c,hic,hjc,hD⟩ := pure_dirs_pair_complete G x hx.2.1 i j hi hj hij
+  rw [pureOpposite_diagonal G x i j c hij hic hjc hD,flip_comm (F x j) c j,flip_self]
+  have hc : c ∈ exteriorDirs G x := by rw [hD]; simp
+  exact (Finset.mem_filter.mp hc).2
+
+/-- Each diagonal has two column incidences, except for a diagonal that
+    is a snake endpoint. No other directions contribute. -/
+theorem pure_diagonal_row (G : CubeSubgraph 9) (hcard : G.S.card = 242)
+    (x : Fin 9 → Bool) (hx : PureSource G x) (i : Fin 9)
+    (hi : i ∈ exteriorDirs G x) :
+    (((snakeDirs G x).filter (fun j => F (F (pureOpposite G x) i) j ∈ G.S)).card : Int) =
+    2 - (if F (pureOpposite G x) i ∈ G.E0 then 1 else 0) := by
+  classical
+  let y := pureOpposite G x
+  let v := F y i
+  have hv : v ∈ G.S :=
+    (Finset.mem_filter.mp (Finset.mem_sdiff.mp ((pureOpposite_geometry G hcard x hx).2.1 hi)).1).2
+  have heq : (snakeDirs G x).filter (fun j => F v j ∈ G.S) = snakeDirs G v := by
+    ext j
+    constructor
+    · intro hj
+      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,(Finset.mem_filter.mp hj).2⟩
+    · intro hj
+      have hs := (Finset.mem_filter.mp hj).2
+      have hnot : j ∉ exteriorDirs G x := by
+        intro h
+        exact G.mem_Y.mp (pure_diagonal_inside_Y G hcard x hx i j hi h) hs
+      exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr
+        ⟨Finset.mem_univ _,snake_dir_of_not_exterior G x j hnot⟩,hs⟩
+  change (((snakeDirs G x).filter (fun j => F v j ∈ G.S)).card : Int) =
+    2 - (if v ∈ G.E0 then 1 else 0)
+  rw [heq,snakeDirs_card,G.sDeg_of_mem_S hv]
+  by_cases h : v ∈ G.E0 <;> simp [h]
+
+@[expose] def pureEndDirs (G : CubeSubgraph 9) (x : Fin 9 → Bool) : Finset (Fin 9) :=
+  (exteriorDirs G x).filter (fun i => F (pureOpposite G x) i ∈ G.E0)
+
+/-- Exact row/column double count: the total number of hits is six
+    minus the number of endpoint diagonals, and it is also the number
+    of nonempty columns plus the number of double columns. -/
+theorem pure_column_incidence (p : Fin 242 → Fin 9 → Bool)
+    (hp : IsSnake (L := 241) p) (x : Fin 9 → Bool)
+    (hx : PureSource (CubeSubgraph.ofSnake hp (by decide)) x) :
+    let G := CubeSubgraph.ofSnake hp (by decide)
+    (pureHitCols G x).card + (pureDoubleCols G x).card + (pureEndDirs G x).card = 6 := by
+  classical
+  let G := CubeSubgraph.ofSnake hp (by decide)
+  let I := exteriorDirs G x
+  let J := snakeDirs G x
+  let y := pureOpposite G x
+  let H := pureHitCols G x
+  let C := pureDoubleCols G x
+  let E := pureEndDirs G x
+  have hcard : G.S.card = 242 := CubeSubgraph.ofSnake_card hp (by decide)
+  have hI : I.card = 3 := (exteriorDirs_card G x).trans hx.2.1
+  have hswap : (∑ j ∈ J, ((pureColumnHits G x j).card : Int)) =
+      ∑ i ∈ I, (((J.filter (fun j => F (F y i) j ∈ G.S)).card) : Int) := by
+    change (∑ j ∈ J, ((I.filter (fun i => F (F y i) j ∈ G.S)).card : Int)) =
+      ∑ i ∈ I, (((J.filter (fun j => F (F y i) j ∈ G.S)).card) : Int)
+    simp_rw [← incidence_indicator]
+    exact Finset.sum_comm
+  have hrows : (∑ i ∈ I, (((J.filter (fun j => F (F y i) j ∈ G.S)).card) : Int)) =
+      6 - (E.card : Int) := by
+    calc
+      _ = ∑ i ∈ I, ((2 : Int) - (if F y i ∈ G.E0 then 1 else 0)) :=
+        Finset.sum_congr rfl (fun i hi => pure_diagonal_row G hcard x hx i hi)
+      _ = _ := by
+        rw [Finset.sum_sub_distrib,incidence_indicator]
+        change (∑ _i ∈ I, (2 : Int)) - (E.card : Int) = _
+        simp [hI,nsmul_eq_mul]
+  have hcols : (∑ j ∈ J, ((pureColumnHits G x j).card : Int)) =
+      (H.card : Int) + (C.card : Int) := by
+    change _ = ((J.filter (fun j => 0 < (pureColumnHits G x j).card)).card : Int) +
+      ((J.filter (fun j => (pureColumnHits G x j).card = 2)).card : Int)
+    rw [← incidence_indicator,← incidence_indicator,← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro j hj
+    have h := pure_column_hits_le_two G hcard x hx j hj
+    by_cases h0 : 0 < (pureColumnHits G x j).card <;>
+      by_cases h2 : (pureColumnHits G x j).card = 2 <;> simp [h0,h2] <;> omega
+  change H.card + C.card + E.card = 6
+  omega
+
+theorem pure_target_counts (p : Fin 242 → Fin 9 → Bool)
+    (hp : IsSnake (L := 241) p) (x : Fin 9 → Bool)
+    (hx : PureSource (CubeSubgraph.ofSnake hp (by decide)) x) :
+    let G := CubeSubgraph.ofSnake hp (by decide)
+    let y := pureOpposite G x
+    3 ≤ G.yDeg y ∧ G.yDeg y ≤ 6 ∧
+      (G.yDeg y = 3 → (pureEndDirs G x).card = 1 ∧
+        (pureDoubleCols G x).card = 2 ∧ (pureHitCols G x).card = 3) := by
+  classical
+  let G := CubeSubgraph.ofSnake hp (by decide)
+  let y := pureOpposite G x
+  let H := pureHitCols G x
+  let C := pureDoubleCols G x
+  let E := pureEndDirs G x
+  have hcard : G.S.card = 242 := CubeSubgraph.ofSnake_card hp (by decide)
+  have hH : H ⊆ exteriorDirs G y := by
+    intro j hj
+    have hh := Finset.mem_filter.mp hj
+    obtain ⟨i,hi⟩ := Finset.card_pos.mp hh.2
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,(pure_column_hit_spec G hcard x hx j hh.1 i hi).2⟩
+  have hHr := Finset.card_le_card hH
+  rw [exteriorDirs_card] at hHr
+  have hEsub : E ⊆ Finset.univ.filter (fun i : Fin 9 => F y i ∈ G.E0) := by
+    intro i hi
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,(Finset.mem_filter.mp hi).2⟩
+  have hE := Finset.card_le_card hEsub
+  change E.card ≤ G.eps1 y at hE
+  have hE1 := endpoint_mark_le_one p hp y
+  change G.eps1 y ≤ 1 at hE1
+  have hC := pure_double_cols_le_two p hp x hx
+  change C.card ≤ 2 at hC
+  have hs := pure_column_incidence p hp x hx
+  change H.card + C.card + E.card = 6 at hs
+  have hu := (pureOpposite_geometry G hcard x hx).2.2.1
+  change G.yDeg y ≤ 6 at hu
+  change 3 ≤ G.yDeg y ∧ G.yDeg y ≤ 6 ∧
+    (G.yDeg y = 3 → E.card = 1 ∧ C.card = 2 ∧ H.card = 3)
+  omega
+
+#print axioms pure_diagonal_inside_Y
+#print axioms pure_diagonal_row
+#print axioms pure_column_incidence
+#print axioms pure_target_counts
+
 end Snake240
