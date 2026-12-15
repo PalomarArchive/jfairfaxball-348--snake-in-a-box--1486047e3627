@@ -31,7 +31,7 @@ related_formalizations:
     relationship: builds-on
     note: "Vendored proof-side shell modules with upstream notice."
 status:
-  scope: "Partial: S014 local arithmetic unchanged; S020 conditional contradiction and actual admissibility individually axiom-audited in failed geometry run 49631064913. S021 companion and pure-target helper declarations audited; global G1-G5 candidates and closure back-port isolation staged at 8b9284939a134661f4576cfb87a03d30561610c1, unverified. No unconditional Solution, complete build or Comparator."
+  scope: "S022 end-to-end source candidate; code 22b03643d6218e81a1738652b58ad05c55b40eb7. Full kernel and Comparator verification pending. S014 arithmetic unchanged."
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: []
@@ -45,11 +45,11 @@ automation:
         wall_time: "not tracked"
         spend_usd: "not tracked"
         hardware: "GitHub-hosted runners"
-      prompting_notes: "Owner-directed S014/S015/S016/S017/S018/S019/S020/S021 proof formalization; AI-generated code and audits."
+      prompting_notes: "Owner-directed S014/S015/S016/S017/S018/S019/S020/S021/S022 proof formalization; AI-generated code and audits."
   spend_usd: "not tracked"
   notes: "Earlier model details not fully tracked; human authorship, metadata and review require owner confirmation."
 fidelity:
-  divergences: "Headline unchanged; missing end-to-end proof, no extra headline assumptions."
+  divergences: "Headline unchanged; end-to-end source candidate, no extra headline assumptions; certification pending."
 review:
   status: self-assessed
   reviewers: []
@@ -59,9 +59,9 @@ alignment:
   statements:
     - source: "S009 headline"
       lean: Snake240.snake_9_upper
-      module: Challenge
+      module: Solution
       status: partial
-      note: "Statement only; designated Challenge placeholder."
+      note: "Unconditional source candidate; not yet kernel-certified. Challenge remains independent."
     - source: "S009 local inequality"
       lean: Snake240.gap_of_root_batch
       module: Snake240Arithmetic
