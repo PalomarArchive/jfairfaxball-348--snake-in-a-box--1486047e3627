@@ -1913,4 +1913,127 @@ theorem actual_localOK (G : CubeSubgraph 9) (hcard : G.S.card = 242)
 #print axioms marked_B_profile
 #print axioms actual_localOK
 
+/-- Specialize the already certified arithmetic interface to an actual prefix.
+    The root batch proof is an explicit argument to avoid rebuilding the degree
+    matrix in the geometry job; use rootBatch in the final Solution. -/
+theorem actual_gap_from_batch (p : Fin 242 → Fin 9 → Bool)
+    (hp : IsSnake (L := 241) p)
+    (hb : ∀ r : Nat, 1 ≤ r → r ≤ 9 → batchOK r [] r 1 = true)
+    (x : Fin 9 → Bool) (hx : x ∈ (CubeSubgraph.ofSnake hp (by decide)).Y) :
+    let G := CubeSubgraph.ofSnake hp (by decide)
+    0 ≤ gap (G.yDeg x) (actualProfile G x) (G.eps1 x : Int)
+      (G.rCount x : Int) (squareCount G x : Int) := by
+  let G := CubeSubgraph.ofSnake hp (by decide)
+  change 0 ≤ gap (G.yDeg x) (actualProfile G x) (G.eps1 x : Int)
+      (G.rCount x : Int) (squareCount G x : Int)
+  have hc : G.S.card = 242 := CubeSubgraph.ofSnake_card hp (by decide)
+  have hs : G.isSnake = true := CubeSubgraph.ofSnake_isSnake hp (by decide)
+  have hr1 := complement_degree_pos G hc hs x hx
+  have hd := G.sDeg_add_yDeg x
+  have hr9 : G.yDeg x ≤ 9 := by omega
+  have he := endpoint_mark_le_one p hp x
+  change G.eps1 x ≤ 1 at he
+  have he' : (G.eps1 x : Int) = 0 ∨ (G.eps1 x : Int) = 1 := by omega
+  have hq := actual_q_range p hp x
+  have hbal := actual_directional_balance G x hx
+  have ht : 2*(squareCount G x : Int) =
+      2*(9-(G.yDeg x : Int))-(G.eps1 x : Int)-
+      (G.yDeg x : Int)*(10-(G.yDeg x : Int))+
+      ks (actualProfile G x)-2*(G.rCount x : Int) := by omega
+  exact gap_of_root_batch _ _ _ _ _ (hb _ hr1 hr9) (profile_length G x)
+    (profile_sorted G hc hs x) he' hq (actual_localOK G hc hs x hx) ht
+
+/- Named weights are definitionally identical to gap in Snake240Arithmetic.
+   They give the remaining geometric proofs a stable, actual-vertex interface. -/
+@[expose] noncomputable def actualA (G : CubeSubgraph 9) (x : Fin 9 → Bool) : Int :=
+  flag (G.yDeg x == 2 && (G.eps1 x : Int) == 0 && (G.rCount x : Int) == 1 &&
+    (squareCount G x : Int) == 0)
+@[expose] noncomputable def actualU (G : CubeSubgraph 9) (x : Fin 9 → Bool) : Int :=
+  flag (G.yDeg x == 2 && (G.eps1 x : Int) == 0 && (G.rCount x : Int) == 1 &&
+    (squareCount G x : Int) == 1)
+@[expose] noncomputable def actualZ (G : CubeSubgraph 9) (x : Fin 9 → Bool) : Int :=
+  flag (G.yDeg x == 2 && (G.eps1 x : Int) == 1 && (G.rCount x : Int) == 0 &&
+    (squareCount G x : Int) == 1)
+@[expose] noncomputable def actualB33 (G : CubeSubgraph 9) (x : Fin 9 → Bool) : Int :=
+  actualU G x * flag (actualProfile G x == [3,3])
+@[expose] noncomputable def actualG1 (G : CubeSubgraph 9) (x : Fin 9 → Bool) : Int :=
+  actualB33 G x - (if G.yDeg x ≥ 7 then min (squareCount G x : Int)
+    (count (actualProfile G x) 3 / 2) else 0)
+@[expose] noncomputable def actualG2 (G : CubeSubgraph 9) (x : Fin 9 → Bool) : Int :=
+  actualZ G x - (if G.yDeg x ≥ 8 then min (squareCount G x : Int)
+    (min (count (actualProfile G x) 2) (2*count (actualProfile G x) 3)) else 0)
+@[expose] noncomputable def actualG3 (G : CubeSubgraph 9) (x : Fin 9 → Bool) : Int :=
+  2*actualU G x + actualZ G x - (if G.yDeg x ≥ 7 then min (2*(squareCount G x : Int))
+    (count (actualProfile G x) 2 + count (actualProfile G x) 3 +
+      count (actualProfile G x) 4) else 0)
+@[expose] noncomputable def actualG4 (G : CubeSubgraph 9) (x : Fin 9 → Bool) : Int :=
+  4*actualB33 G x + actualZ G x -
+    (if G.yDeg x ≥ 7 then 2*count (actualProfile G x) 3 else 0)
+@[expose] noncomputable def actualG5 (G : CubeSubgraph 9) (x : Fin 9 → Bool) : Int :=
+  let K := actualProfile G x
+  (actualU G x + actualZ G x)*flag (decide (count K 2 > 0)) -
+    flag (G.yDeg x == 2 && (squareCount G x : Int) == 1 &&
+      decide (count K 2 > 0) && K.any (fun k => decide (k ≥ 7)))
+@[expose] noncomputable def actualClosure (G : CubeSubgraph 9) (x : Fin 9 → Bool) : Int :=
+  let r := G.yDeg x
+  let q := (G.rCount x : Int)
+  let m := if q == 0 then 9-(r : Int) else max 0 (8-(r : Int)-q)
+  flag (r == 3 && (G.eps1 x : Int) == 0 && q == 0 && (squareCount G x : Int) == 0) -
+    (if decide (r ≥ 4) && decide (r ≤ 6) then
+      if m == 3 then 1 else if m == 4 then 2 else if m == 5 then 5 else 0 else 0)
+
+theorem actual_A_sum (G : CubeSubgraph 9) (hc : G.S.card = 242)
+    (hs : G.isSnake = true) : (∑ x ∈ G.Y, actualA G x) ≤ 2 := by
+  have h := actual_A_card G hc hs
+  have he : (∑ x ∈ G.Y, actualA G x) =
+      ∑ x ∈ G.Y, if G.yDeg x = 2 ∧ G.eps1 x = 0 ∧ G.rCount x = 1 ∧
+        squareCount G x = 0 then (1 : Int) else 0 := by
+    apply Finset.sum_congr rfl
+    intro x hx
+    simp [actualA,flag,Bool.and_eq_true,beq_iff_eq,and_assoc]
+  rw [he,incidence_indicator]
+  exact_mod_cast h
+
+/-- Conditional final interface, NOT an unconditional no242 theorem.
+    The six displayed structural sums must still be proved geometrically.
+    The root batch argument is supplied by Snake240AllDegrees.rootBatch. -/
+theorem no242_of_structural_sums (p : Fin 242 → Fin 9 → Bool)
+    (hp : IsSnake (L := 241) p)
+    (hb : ∀ r : Nat, 1 ≤ r → r ≤ 9 → batchOK r [] r 1 = true)
+    (hstruct : let G := CubeSubgraph.ofSnake hp (by decide)
+      (∑ x ∈ G.Y, actualG1 G x) ≤ 0 ∧
+      (∑ x ∈ G.Y, actualG2 G x) ≤ 0 ∧
+      (∑ x ∈ G.Y, actualG3 G x) ≤ 0 ∧
+      (∑ x ∈ G.Y, actualG4 G x) ≤ 0 ∧
+      (∑ x ∈ G.Y, actualG5 G x) ≤ 0 ∧
+      (∑ x ∈ G.Y, actualClosure G x) ≤ 2) : False := by
+  let G := CubeSubgraph.ofSnake hp (by decide)
+  have hc : G.S.card = 242 := CubeSubgraph.ofSnake_card hp (by decide)
+  have hs : G.isSnake = true := CubeSubgraph.ofSnake_isSnake hp (by decide)
+  obtain ⟨h1,h2,h3,h4,h5,hcl⟩ := hstruct
+  obtain ⟨hy,hr,he,hq,hm⟩ := pooled_all_moments p hp
+  let I (a b : Nat) (x : Fin 9 → Bool) :=
+    cut (G.yDeg x) a b (actualProfile G x) (squareCount G x : Int)
+  apply sum_dual G.Y (fun x => (G.yDeg x : Int)) (fun x => (G.eps1 x : Int))
+    (fun x => (G.rCount x : Int))
+    (fun x => ((G.yDeg x : Int)-2)*((G.yDeg x : Int)-3)-(squareCount G x : Int))
+    (actualClosure G) (fun x => ((actualProfile G x).map (edge (G.yDeg x))).sum)
+    (actualA G) (actualG1 G) (actualG2 G) (actualG3 G) (actualG4 G) (actualG5 G)
+    (I 2 6) (I 3 2) (I 3 9) (I 7 5) (I 8 3)
+    hy hr he hq hm hcl (actual_edge_cancel G) (actual_A_sum G hc hs)
+    h1 h2 h3 h4 h5 (actual_interval_cut G 2 6) (actual_interval_cut G 3 2)
+    (actual_interval_cut G 3 9) (actual_interval_cut G 7 5) (actual_interval_cut G 8 3)
+  intro x hx
+  have hg := actual_gap_from_batch p hp hb x hx
+  change 0 ≤ gap (G.yDeg x) (actualProfile G x) (G.eps1 x : Int)
+    (G.rCount x : Int) (squareCount G x : Int) at hg
+  unfold gap at hg
+  dsimp only at hg
+  simpa only [actualA,actualU,actualZ,actualB33,actualG1,actualG2,actualG3,
+    actualG4,actualG5,actualClosure,I] using (sub_nonneg.mp hg)
+
+#print axioms actual_gap_from_batch
+#print axioms actual_A_sum
+#print axioms no242_of_structural_sums
+
 end Snake240
