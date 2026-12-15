@@ -26,3 +26,6 @@
 ## S009 superseding owner decision
 - Final dedicated reduction succeeded: freeze <=240 candidate, subject to independent verification. Earlier <=240 search tasks are closed; <=239 and lower-bound work are NOT authorized in this programme. Optional future research only with owner authorization.
 - Active tasks: independent geometric/arithmetic audit, Lean formalization, manuscript and reproducibility package, upstream/Hashimoto prior-art review. External record 191–247; no kernel or external acceptance. See PUBLICATION_HANDOVER.md and NEXT.md.
+
+## S010 superseding priorities
+Owner has withdrawn stopping rule. <=239 remains open: exact D>=4 rational witness survives all S010 cuts; D=2 final strong relaxation not resolved. Prioritize role-labelled lateral transport of r3 K227 t1 and degree2 t0 extra sites, same-square joint compatibility and marked-extra endpoint assignment. S009 <=240 publication checkpoint preserved; independent Lean and Hashimoto review still needed.

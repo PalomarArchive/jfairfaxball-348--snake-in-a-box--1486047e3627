@@ -63,3 +63,6 @@ S003 <=243 survived a fresh proof audit. [S004](research/S004_OPERATION_INDEPEND
 ## S009 frozen publication candidate (15 December 2026)
 
 [Operation Joint Face Closure](research/S009_OPERATION_JOINT_FACE_CLOSURE.md) establishes the repository candidate **s(9)<=240 edges** by shared-opposite owner separation, four-direction closure and an exact integer certificate (31454 profiles; 5940>440, margin 5500). Independently executed [JS](research/verification/verify_s009.js) and [Python](research/verification/verify_s009.py) checks. External record 191–247; no Lean kernel or external acceptance. Final dedicated reduction session completed; stop reductions and proceed to [publication handover](research/PUBLICATION_HANDOVER.md) and [S010](NEXT.md).
+
+## S010 same-parity checkpoint (15 December 2026)
+[S010](research/S010_OPERATION_SAME_PARITY_CLOSURE.md) independently reproduces S009 (31454 profiles, margin 5500); no <=239 proof. New endpoint leaf incidence <=4, same-parity owner/closure and marked-extra matching cuts; [exact rational witness](research/verification/verify_s010.js) remains feasible in local relaxation, not a snake. Owner authorizes continuation; S009 <=240 and publication handover remain separate, no Lean/external acceptance. [Next](NEXT.md).

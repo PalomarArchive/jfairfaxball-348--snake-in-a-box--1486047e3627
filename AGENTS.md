@@ -11,3 +11,6 @@ Every completed or partial research session must (1) commit the actual derivatio
 
 ## Owner stopping decision (15 December 2026, S009 close)
 The final dedicated reduction session obtained the <=240 candidate. Freeze it for formal audit and publication, with <=241 as fallback if required. Do not initiate further exploratory reductions or lower-bound construction without explicit owner authorization. New sessions must focus on proof verification, formalization, reproducibility, prior art and manuscript; no external contact or submission without owner approval.
+
+## Superseding owner instruction (S010)
+The owner explicitly authorizes continued upper-bound reduction towards <=239 and beyond when justified. Preserve S009 as a separate publication checkpoint. This supersedes the S009 stopping rule, not its proof or release gate.
