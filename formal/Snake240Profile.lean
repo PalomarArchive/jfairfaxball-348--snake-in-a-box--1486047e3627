@@ -2054,4 +2054,169 @@ theorem no242_of_structural_sums (p : Fin 242 → Fin 9 → Bool)
 #print axioms actual_A_sum
 #print axioms no242_of_structural_sums
 
+/- S021: degree-two companion transport. -/
+theorem degreeTwo_square_le_one (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (hx : x ∈ G.Y) (hr : G.yDeg x = 2) : squareCount G x ≤ 1 := by
+  have h : 2 * squareCount G x ≤ 2 := by
+    rw [← squarePorts_sum]
+    calc
+      _ ≤ ∑ _i ∈ exteriorDirs G x, (1 : Nat) := by
+        apply Finset.sum_le_sum
+        intro i hi
+        have ho := squarePorts_overlap G x i hx (Finset.mem_filter.mp hi).2
+        omega
+      _ = 2 := by simp [exteriorDirs_card,hr]
+  omega
+
+/-- Any degree-two companion with a high neighbour has only one low
+    exterior neighbour. In particular the owner can be recovered without
+    choosing an orientation of the square. -/
+theorem degreeTwo_low_neighbor_unique (G : CubeSubgraph 9)
+    (c x y z : Fin 9 → Bool) (hc : G.yDeg c = 2)
+    (hx : x ∈ G.Y) (hy : y ∈ G.Y) (hz : z ∈ G.Y)
+    (hcx : Adj c x) (hcy : Adj c y) (hcz : Adj c z)
+    (hx2 : G.yDeg x = 2) (hy2 : G.yDeg y = 2) (hz7 : 7 ≤ G.yDeg z) :
+    x = y := by
+  obtain ⟨a,ha⟩ := adj_iff_exists_flip.mp hcx
+  obtain ⟨b,hb⟩ := adj_iff_exists_flip.mp hcz
+  obtain ⟨i,hi⟩ := adj_iff_exists_flip.mp hcy
+  subst x
+  subst z
+  subst y
+  have hab : a ≠ b := by
+    intro h
+    rw [h] at hx2
+    omega
+  have hD := degreeTwo_dirs_eq G c hc a b hab hx hz
+  have hm : i ∈ exteriorDirs G c :=
+    Finset.mem_filter.mpr ⟨Finset.mem_univ _,hy⟩
+  rw [hD] at hm
+  simp only [Finset.mem_insert,Finset.mem_singleton] at hm
+  rcases hm with h | h
+  · rw [h]
+  · rw [h] at hy2
+    omega
+
+/-- Transport data for the degree-two companion cut. The high opposite
+    certifies uniqueness of the low neighbour of the companion. -/
+theorem B_degreeTwo_companion (G : CubeSubgraph 9) (hcard : G.S.card = 242)
+    (x : Fin 9 → Bool) (hx : x ∈ G.Y) (hr : G.yDeg x = 2)
+    (ht : squareCount G x = 1)
+    (hB : (G.eps1 x = 0 ∧ G.rCount x = 1) ∨
+      (G.eps1 x = 1 ∧ G.rCount x = 0))
+    (h2 : 0 < count (actualProfile G x) 2) :
+    ∃ c z : Fin 9 → Bool, c ∈ G.Y ∧ z ∈ G.Y ∧ Adj c x ∧ Adj c z ∧
+      G.yDeg c = 2 ∧ 7 ≤ G.yDeg z ∧ squareCount G c = 1 := by
+  classical
+  have hgeom : ∃ a b : Fin 9, a ≠ b ∧ exteriorDirs G x = {a,b} ∧
+      F (F x a) b ∈ G.Y ∧ 7 ≤ G.yDeg (F (F x a) b) := by
+    rcases hB with ⟨he,hq⟩ | ⟨he,hq⟩
+    · obtain ⟨a,b,hab,hD,hz,hhigh,_⟩ := unmarked_B_geometry G hcard x hx hr he hq ht
+      exact ⟨a,b,hab,hD,hz,hhigh⟩
+    · obtain ⟨a,b,hab,hD,hz,hhigh,_⟩ := marked_degreeTwo_geometry G hcard x hx hr he hq
+      exact ⟨a,b,hab,hD,hz,by omega⟩
+  obtain ⟨a,b,hab,hD,hz,hhigh⟩ := hgeom
+  rw [profile_count_directional] at h2
+  obtain ⟨i,hi⟩ := Finset.card_pos.mp (show 0 <
+    ((exteriorDirs G x).filter (fun i => G.yDeg (F x i) = 2)).card by omega)
+  have hi2 := (Finset.mem_filter.mp hi).2
+  have hiD := (Finset.mem_filter.mp hi).1
+  have hiy := (Finset.mem_filter.mp hiD).2
+  have haY : F x a ∈ G.Y := by
+    have hm : a ∈ exteriorDirs G x := by rw [hD]; simp
+    exact (Finset.mem_filter.mp hm).2
+  have hbY : F x b ∈ G.Y := by
+    have hm : b ∈ exteriorDirs G x := by rw [hD]; simp
+    exact (Finset.mem_filter.mp hm).2
+  have hcommon : ∀ j k : Fin 9, j ≠ k → F x j ∈ G.Y → F x k ∈ G.Y →
+      G.yDeg (F x j) = 2 → F (F x j) k ∈ G.Y →
+      7 ≤ G.yDeg (F (F x j) k) →
+      ∃ c z : Fin 9 → Bool, c ∈ G.Y ∧ z ∈ G.Y ∧ Adj c x ∧ Adj c z ∧
+        G.yDeg c = 2 ∧ 7 ≤ G.yDeg z ∧ squareCount G c = 1 := by
+    intro j k hjk hj hk hj2 hzk hz7
+    let c := F x j
+    let z := F c k
+    have hback : F c j = x := flip_self _ _
+    have hother : F (F c j) k = F x k := by rw [hback]
+    have hpos : 0 < squareCount G c := (degreeTwo_corner_square G c hj2 j k hjk
+      (by rw [hback]; exact hx) hzk).mpr (by rw [hother]; exact hk)
+    have hcap := degreeTwo_square_le_one G c hj hj2
+    exact ⟨c,z,hj,hzk,adj_symm.mpr (adj_flip _ _),adj_flip _ _,hj2,hz7,by omega⟩
+  rw [hD] at hiD
+  simp only [Finset.mem_insert,Finset.mem_singleton] at hiD
+  rcases hiD with h | h
+  · rw [h] at hi2
+    exact hcommon a b hab haY hbY hi2 hz hhigh
+  · rw [h] at hi2
+    exact hcommon b a hab.symm hbY haY hi2 (by rw [flip_comm]; exact hz)
+      (by rw [flip_comm]; exact hhigh)
+
+theorem actualG5_sum (G : CubeSubgraph 9) (hcard : G.S.card = 242) :
+    (∑ x ∈ G.Y, actualG5 G x) ≤ 0 := by
+  classical
+  let P (x : Fin 9 → Bool) : Prop := G.yDeg x = 2 ∧ squareCount G x = 1 ∧
+    ((G.eps1 x = 0 ∧ G.rCount x = 1) ∨ (G.eps1 x = 1 ∧ G.rCount x = 0)) ∧
+    0 < count (actualProfile G x) 2
+  let Q (x : Fin 9 → Bool) : Prop := G.yDeg x = 2 ∧ squareCount G x = 1 ∧
+    0 < count (actualProfile G x) 2 ∧ (actualProfile G x).any (fun k => decide (k ≥ 7)) = true
+  let A := G.Y.filter P
+  let B := G.Y.filter Q
+  have hdata : ∀ x ∈ A, ∃ c z : Fin 9 → Bool, c ∈ G.Y ∧ z ∈ G.Y ∧
+      Adj c x ∧ Adj c z ∧ G.yDeg c = 2 ∧ 7 ≤ G.yDeg z ∧ squareCount G c = 1 := by
+    intro x hx
+    have hh := Finset.mem_filter.mp hx
+    exact B_degreeTwo_companion G hcard x hh.1 hh.2.1 hh.2.2.1 hh.2.2.2.1 hh.2.2.2.2
+  let f (x : Fin 9 → Bool) := if h : x ∈ A then Classical.choose (hdata x h) else x
+  have hspec : ∀ x ∈ A, ∃ z : Fin 9 → Bool, f x ∈ G.Y ∧ z ∈ G.Y ∧
+      Adj (f x) x ∧ Adj (f x) z ∧ G.yDeg (f x) = 2 ∧
+      7 ≤ G.yDeg z ∧ squareCount G (f x) = 1 := by
+    intro x hx
+    simpa only [f,dif_pos hx] using Classical.choose_spec (hdata x hx)
+  have hmaps : Set.MapsTo f ↑A ↑B := by
+    intro x hx
+    obtain ⟨z,hc,hz,hcx,hcz,hc2,hz7,hct⟩ := hspec x hx
+    have hh := Finset.mem_filter.mp hx
+    have hx2 : G.yDeg x = 2 := hh.2.1
+    have hmem : x ∈ exteriorNbrs G (f x) := Finset.mem_filter.mpr ⟨hh.1,hcx⟩
+    have hcount : 0 < count (actualProfile G (f x)) 2 := by
+      rw [profile_count_card]
+      have hpos := Finset.card_pos.mpr ⟨x,Finset.mem_filter.mpr ⟨hmem,hx2⟩⟩
+      omega
+    have hzmem : G.yDeg z ∈ actualProfile G (f x) :=
+      (profile_mem G (f x) _).mpr ⟨z,Finset.mem_filter.mpr ⟨hz,hcz⟩,rfl⟩
+    have hany : (actualProfile G (f x)).any (fun k => decide (k ≥ 7)) = true :=
+      List.any_eq_true.mpr ⟨G.yDeg z,hzmem,decide_eq_true hz7⟩
+    exact Finset.mem_filter.mpr ⟨hc,hc2,hct,hcount,hany⟩
+  have hinj : Set.InjOn f ↑A := by
+    intro x hx y hy heq
+    obtain ⟨z,hc,hz,hcx,hcz,hc2,hz7,hct⟩ := hspec x hx
+    obtain ⟨w,_,hw,hdy,hdw,hd2,hw7,hdt⟩ := hspec y hy
+    have hhx := Finset.mem_filter.mp hx
+    have hhy := Finset.mem_filter.mp hy
+    rw [← heq] at hdy
+    exact degreeTwo_low_neighbor_unique G (f x) x y z hc2 hhx.1 hhy.1 hz hcx hdy hcz
+      hhx.2.1 hhy.2.1 hz7
+  have hcardAB := Finset.card_le_card_of_injOn f hmaps hinj
+  have hpoint : ∀ x ∈ G.Y, actualG5 G x =
+      (if P x then (1 : Int) else 0) - (if Q x then (1 : Int) else 0) := by
+    intro x hx
+    by_cases hr : G.yDeg x = 2 <;>
+      by_cases ht : squareCount G x = 1 <;>
+      by_cases he0 : G.eps1 x = 0 <;>
+      by_cases he1 : G.eps1 x = 1 <;>
+      by_cases hq0 : G.rCount x = 0 <;>
+      by_cases hq1 : G.rCount x = 1 <;>
+      by_cases hn : 0 < count (actualProfile G x) 2 <;>
+      by_cases ha : (actualProfile G x).any (fun k => decide (k ≥ 7)) = true <;>
+      simp [actualG5,actualU,actualZ,P,Q,flag,hr,ht,he0,he1,hq0,hq1,hn,ha,
+        Bool.and_eq_true,beq_iff_eq] at * <;> omega
+  rw [Finset.sum_congr rfl hpoint,Finset.sum_sub_distrib,incidence_indicator,incidence_indicator]
+  change (A.card : Int) - (B.card : Int) ≤ 0
+  omega
+
+#print axioms degreeTwo_square_le_one
+#print axioms degreeTwo_low_neighbor_unique
+#print axioms B_degreeTwo_companion
+#print axioms actualG5_sum
+
 end Snake240
