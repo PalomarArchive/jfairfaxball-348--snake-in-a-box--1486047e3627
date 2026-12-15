@@ -290,4 +290,158 @@ theorem squarePorts_sum (G : CubeSubgraph 9) (x : Fin 9 → Bool) :
 #print axioms squarePorts_overlap
 #print axioms squarePorts_sum
 
+
+/- S019: finite incidence sums on the actual complement. -/
+@[expose] def snakeDirs (G : CubeSubgraph 9) (x : Fin 9 → Bool) : Finset (Fin 9) :=
+  Finset.univ.filter (fun i => F x i ∈ G.S)
+
+theorem snakeDirs_card (G : CubeSubgraph 9) (x : Fin 9 → Bool) :
+    (snakeDirs G x).card = G.sDeg x := rfl
+
+theorem directional_partition (G : CubeSubgraph 9) (x : Fin 9 → Bool) :
+    Disjoint (snakeDirs G x) (exteriorDirs G x) ∧
+    snakeDirs G x ∪ exteriorDirs G x = Finset.univ := by
+  classical
+  constructor
+  · rw [Finset.disjoint_filter]
+    intro i _ hs hy
+    exact (G.mem_Y.mp hy) hs
+  · ext i
+    by_cases h : F x i ∈ G.S <;> simp [snakeDirs, exteriorDirs, G.mem_Y, h]
+
+theorem directional_ks (G : CubeSubgraph 9) (x : Fin 9 → Bool) :
+    ks (actualProfile G x) = ∑ i ∈ exteriorDirs G x, (G.yDeg (F x i) : Int) := by
+  classical
+  rw [profile_ks]
+  have he : (exteriorDirs G x).image (F x) = exteriorNbrs G x := by
+    ext y
+    constructor
+    · intro hy
+      obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hy
+      exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hi).2, adj_flip x i⟩
+    · intro hy
+      obtain ⟨i, rfl⟩ := adj_iff_exists_flip.mp (Finset.mem_filter.mp hy).2
+      exact Finset.mem_image.mpr ⟨i, Finset.mem_filter.mpr
+        ⟨Finset.mem_univ _, (Finset.mem_filter.mp hy).1⟩, rfl⟩
+  rw [← he, Finset.sum_image]
+  intro i _ j _ h
+  exact flip_inj_coord h
+
+/-- An integer indicator count, avoiding truncated subtraction. -/
+theorem incidence_indicator {α : Type*} (A : Finset α) (P : α → Prop)
+    [DecidablePred P] :
+    (∑ i ∈ A, if P i then (1 : Int) else 0) = ((A.filter P).card : Int) := by
+  rw [← Finset.sum_filter]
+  simp
+
+/-- Mixed S/Y direction incidences. The second coordinate is a snake direction. -/
+@[expose] noncomputable def mixedPorts (G : CubeSubgraph 9)
+    (x : Fin 9 → Bool) (i : Fin 9) : Finset (Fin 9) :=
+  (snakeDirs G x).filter (fun j => F (F x i) j ∈ G.S)
+
+theorem mixed_row (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (i : Fin 9) (hx : x ∈ G.Y) (hi : i ∈ exteriorDirs G x) :
+    ((mixedPorts G x i).card : Int) =
+      10 - (G.yDeg x : Int) - (G.yDeg (F x i) : Int) +
+        (squarePorts G x i).card := by
+  classical
+  let D := exteriorDirs G x
+  let J := snakeDirs G x
+  let P : Fin 9 → Prop := fun j => F (F x i) j ∈ G.S
+  have hpart := directional_partition G x
+  have htotal : (∑ j ∈ J, if P j then (1 : Int) else 0) +
+      (∑ j ∈ D, if P j then (1 : Int) else 0) = (G.sDeg (F x i) : Int) := by
+    rw [← Finset.sum_union hpart.1, hpart.2, incidence_indicator]
+    rfl
+  have hdiag : ¬ P i := by
+    dsimp [P]
+    rw [flip_self]
+    exact G.mem_Y.mp hx
+  have hrow : ∀ j ∈ D,
+      (if P j then (1 : Int) else 0) +
+      (if j ∈ squarePorts G x i then 1 else 0) +
+      (if j = i then 1 else 0) = 1 := by
+    intro j hj
+    have hy : F x j ∈ G.Y := (Finset.mem_filter.mp hj).2
+    by_cases hji : j = i
+    · subst j
+      simp [hdiag, squarePorts]
+    · by_cases hs : P j
+      · simp [P, squarePorts, hji, hy, G.mem_Y] at hs ⊢
+        simp [hs]
+      · have hy' : F (F x i) j ∈ G.Y := G.mem_Y.mpr hs
+        simp [hs, squarePorts, hji, hy, hy']
+  have hsum := Finset.sum_congr rfl hrow
+  simp only [Finset.sum_add_distrib, incidence_indicator, Finset.sum_const,
+    nsmul_eq_mul, mul_one] at hsum
+  have hports : D.filter (fun j => j ∈ squarePorts G x i) = squarePorts G x i := by
+    ext j
+    simp only [Finset.mem_filter]
+    exact ⟨And.right, fun hj => ⟨Finset.mem_filter.mpr
+      ⟨Finset.mem_univ _, (Finset.mem_filter.mp hj).2.2.1⟩, hj⟩⟩
+  have hsingle : D.filter (fun j => j = i) = {i} := by
+    ext j
+    simp only [Finset.mem_filter, Finset.mem_singleton]
+    exact ⟨And.right, fun h => ⟨h.symm ▸ hi, h⟩⟩
+  rw [hports, hsingle, Finset.card_singleton] at hsum
+  rw [incidence_indicator, incidence_indicator] at htotal
+  change ((mixedPorts G x i).card : Int) + ((D.filter P).card : Int) =
+    (G.sDeg (F x i) : Int) at htotal
+  have hd := exteriorDirs_card G x
+  change D.card = G.yDeg x at hd
+  have hdeg := G.sDeg_add_yDeg (F x i)
+  omega
+
+/-- The mixed incidence count is unchanged by transposing the two directions. -/
+theorem mixed_transpose (G : CubeSubgraph 9) (x : Fin 9 → Bool) :
+    (∑ i ∈ exteriorDirs G x, ((mixedPorts G x i).card : Int)) =
+    ∑ j ∈ snakeDirs G x, ∑ i ∈ exteriorDirs G x,
+      if F (F x j) i ∈ G.S then (1 : Int) else 0 := by
+  classical
+  calc
+    _ = ∑ i ∈ exteriorDirs G x, ∑ j ∈ snakeDirs G x,
+        if F (F x i) j ∈ G.S then (1 : Int) else 0 := by
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [incidence_indicator]
+      rfl
+    _ = _ := by
+      rw [Finset.sum_comm]
+      apply Finset.sum_congr rfl
+      intro j _
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [flip_comm x i j]
+
+/-- Port directions at both ends of a complement square are nonleaves. -/
+theorem squarePort_nonleaf (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (i j : Fin 9) (hx : x ∈ G.Y) (hi : i ∈ exteriorDirs G x)
+    (hj : j ∈ squarePorts G x i) :
+    2 ≤ G.yDeg (F x i) ∧ 2 ≤ G.yDeg (F x j) := by
+  classical
+  have hp := (Finset.mem_filter.mp hj).2
+  have hsub1 : ({i,j} : Finset (Fin 9)) ⊆ exteriorDirs G (F x i) := by
+    intro k hk
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hk
+    rcases hk with rfl | rfl
+    · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa [flip_self] using hx⟩
+    · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp.2.2⟩
+  have hsub2 : ({i,j} : Finset (Fin 9)) ⊆ exteriorDirs G (F x j) := by
+    intro k hk
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hk
+    rcases hk with rfl | rfl
+    · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rw [flip_comm]; exact hp.2.2⟩
+    · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa [flip_self] using hx⟩
+  have h1 := Finset.card_le_card hsub1
+  have h2 := Finset.card_le_card hsub2
+  simpa [hp.1.symm, exteriorDirs_card] using And.intro h1 h2
+
+#print axioms directional_partition
+#print axioms directional_ks
+#print axioms incidence_indicator
+#print axioms mixed_row
+#print axioms mixed_transpose
+#print axioms squarePort_nonleaf
+
+
 end Snake240
