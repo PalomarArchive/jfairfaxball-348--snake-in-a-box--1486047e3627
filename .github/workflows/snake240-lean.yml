@@ -1,4 +1,4 @@
-name: S015 bounded Lean verification
+name: S016 bounded Lean verification
 on:
   workflow_dispatch:
   push:
@@ -87,7 +87,7 @@ jobs:
         shell: bash
         run: |
           cd formal
-          timeout 900s lake exe cache get Mathlib.InformationTheory.Hamming Mathlib.Algebra.BigOperators.Group.Finset.Basic Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Data.Fintype.Card Mathlib.Data.Fintype.Pi Mathlib.Data.Fintype.Prod Mathlib.Data.Finset.Card 2>&1 | tee ../logs/mathlib-cache.log
+          timeout 900s lake exe cache get Mathlib.InformationTheory.Hamming Mathlib.Algebra.BigOperators.Group.Finset.Basic Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Data.Fintype.Card Mathlib.Data.Fintype.Pi Mathlib.Data.Fintype.Prod Mathlib.Data.Finset.Card Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Tactic.NormNum 2>&1 | tee ../logs/mathlib-cache.log
           git diff --exit-code -- lake-manifest.json
       - name: Compile prefix and interior index lemmas
         shell: bash

@@ -130,10 +130,11 @@ public lemma card_adj_filter {n : Nat} (A : Finset (Fin n → Bool)) (u : Fin n 
 
 /-! ### Even parity of coils in `Q_n` -/
 
-private def parityVec {n : Nat} (v : Fin n → Bool) : Bool :=
+/-- S016: expose unchanged upstream parity definition for the endpoint bridge. -/
+@[expose] public def parityVec {n : Nat} (v : Fin n → Bool) : Bool :=
   (List.ofFn v).foldr xor false
 
-private lemma parityVec_flip {n : Nat} (v : Fin n → Bool) (i : Fin n) :
+public lemma parityVec_flip {n : Nat} (v : Fin n → Bool) (i : Fin n) :
     parityVec (flip v i) = !parityVec v := by
   unfold parityVec
   induction n with
@@ -418,6 +419,13 @@ public lemma CubeSubgraph.ofSnake_S {n L : Nat} {p : Fin (L + 1) → Fin n → B
 public lemma CubeSubgraph.ofSnake_isSnake {n L : Nat} {p : Fin (L + 1) → Fin n → Bool}
     (hp : IsSnake p) (hL : 1 ≤ L) :
     (CubeSubgraph.ofSnake hp hL).isSnake = true := by unfold CubeSubgraph.ofSnake; rfl
+
+/-- S016 projection lemma: endpoints of the upstream snake representation. -/
+public lemma CubeSubgraph.ofSnake_E0 {n L : Nat} {p : Fin (L + 1) → Fin n → Bool}
+    (hp : IsSnake p) (hL : 1 ≤ L) :
+    (CubeSubgraph.ofSnake hp hL).E0 = {p ⟨0, by omega⟩, p ⟨L, by omega⟩} := by
+  unfold CubeSubgraph.ofSnake
+  rfl
 
 /-! ### Complement shells `Y`, `sDeg`, `yDeg`, `Ym`, `ym` -/
 

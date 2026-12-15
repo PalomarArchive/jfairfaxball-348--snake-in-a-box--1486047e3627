@@ -2,6 +2,9 @@ module
 
 public import Snake240Arithmetic
 public import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Tactic.NormNum
 
 public section
 namespace Snake240

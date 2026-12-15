@@ -12,17 +12,20 @@ open Finset
 /-- Ordered empty-square corners, following the upstream eightF5 convention. -/
 @[expose] def emptyPairs (G : CubeSubgraph 9) (x : Fin 9 → Bool) : Finset (Fin 9 × Fin 9) :=
   Finset.univ.filter fun p =>
-    p.1 ≠ p.2 ∧ flip x p.1 ∈ G.Y ∧ flip x p.2 ∈ G.Y ∧
-      flip (flip x p.1) p.2 ∈ G.Y
+    p.1 ≠ p.2 ∧ LeapsInBounds.Proofs.HypercubeShell.flip x p.1 ∈ G.Y ∧ LeapsInBounds.Proofs.HypercubeShell.flip x p.2 ∈ G.Y ∧
+      LeapsInBounds.Proofs.HypercubeShell.flip (LeapsInBounds.Proofs.HypercubeShell.flip x p.1) p.2 ∈ G.Y
 
 @[expose] def squareCount (G : CubeSubgraph 9) (x : Fin 9 → Bool) : Nat :=
   (emptyPairs G x).card / 2
 
 /-- Swap the two directions. This is the same fixed-point-free involution
     as upstream twoR_even, applied to empty squares rather than three-S squares. -/
-theorem two_mul_squareCount (G : CubeSubgraph 9) (x : Fin 9 → Bool) :
-    2 * squareCount G x = (emptyPairs G x).card := by
-  let A := emptyPairs G x
+theorem emptyPairs_partition_count (G : CubeSubgraph 9) (x : Fin 9 → Bool) :
+    (emptyPairs G x).card = 2 * ((emptyPairs G x).filter fun p => p.1 < p.2).card := by
+  let A := Finset.univ.filter fun p : Fin 9 × Fin 9 =>
+    p.1 ≠ p.2 ∧ LeapsInBounds.Proofs.HypercubeShell.flip x p.1 ∈ G.Y ∧
+      LeapsInBounds.Proofs.HypercubeShell.flip x p.2 ∈ G.Y ∧
+      LeapsInBounds.Proofs.HypercubeShell.flip (LeapsInBounds.Proofs.HypercubeShell.flip x p.1) p.2 ∈ G.Y
   let A1 := A.filter fun p => p.1 < p.2
   let A2 := A.filter fun p => p.2 < p.1
   have hd : Disjoint A1 A2 := by
@@ -43,7 +46,7 @@ theorem two_mul_squareCount (G : CubeSubgraph 9) (x : Fin 9 → Bool) :
   have hc : A1.card = A2.card := by
     apply Finset.card_bij (fun p _ => (p.2, p.1))
     · intro p hp
-      simp only [A1, A2, A, emptyPairs, Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
+      simp only [A1, A2, A, Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
       exact ⟨⟨hp.1.1.symm, hp.1.2.2.1, hp.1.2.1, by rw [flip_comm]; exact hp.1.2.2.2⟩, hp.2⟩
     · intro p₁ _ p₂ _ heq
       exact Prod.ext (congrArg Prod.snd heq) (congrArg Prod.fst heq)
@@ -53,13 +56,26 @@ theorem two_mul_squareCount (G : CubeSubgraph 9) (x : Fin 9 → Bool) :
       exact ⟨⟨hp.1.1.symm, hp.1.2.2.1, hp.1.2.1, by rw [flip_comm]; exact hp.1.2.2.2⟩, hp.2⟩
   have hcard : A.card = A1.card + A1.card := by
     rw [← hu, Finset.card_union_of_disjoint hd, hc]
-  change 2 * (A.card / 2) = A.card
+  change A.card = 2 * A1.card
   omega
+
+/-- The square count counts each unordered direction pair exactly once. -/
+theorem squareCount_eq_unordered (G : CubeSubgraph 9) (x : Fin 9 → Bool) :
+    squareCount G x = ((emptyPairs G x).filter fun p => p.1 < p.2).card := by
+  have h := emptyPairs_partition_count G x
+  unfold squareCount
+  omega
+
+theorem two_mul_squareCount (G : CubeSubgraph 9) (x : Fin 9 → Bool) :
+    2 * squareCount G x = (emptyPairs G x).card := by
+  rw [squareCount_eq_unordered]
+  exact (emptyPairs_partition_count G x).symm
 
 theorem sum_squareCount (G : CubeSubgraph 9) :
     2 * (∑ x ∈ G.Y, squareCount G x) = G.eightF5 := by
   rw [Finset.mul_sum]
-  exact Finset.sum_congr rfl (fun x _ => two_mul_squareCount G x)
+  unfold CubeSubgraph.eightF5
+  exact Finset.sum_congr rfl (fun x _ => by simpa only [emptyPairs] using two_mul_squareCount G x)
 
 theorem falling_shell (G : CubeSubgraph 9) :
     (∑ x ∈ G.Y, (G.sDeg x : Int) * ((G.sDeg x : Int)-1)) =
@@ -86,8 +102,8 @@ theorem falling_shell (G : CubeSubgraph 9) :
 theorem pooled_M (G : CubeSubgraph 9) (hcard : G.S.card = 242)
     (hsnake : G.isSnake = true) (hy : G.Y.card = 270)
     (hs : ∑ x ∈ G.Y, G.sDeg x = 1696) :
-    (∑ x ∈ G.Y, ((G.yDeg x : Int)-2)*((G.yDeg x : Int)-3) -
-      (squareCount G x : Int)) = 172 := by
+    (∑ x ∈ G.Y, (((G.yDeg x : Int)-2)*((G.yDeg x : Int)-3) -
+      (squareCount G x : Int))) = 172 := by
   have h8 := G.eightF5_identity (by decide : 3 ≤ 9) (by omega)
   rw [← falling_shell G] at h8
   norm_num [hcard, hsnake] at h8
@@ -104,11 +120,18 @@ theorem pooled_M (G : CubeSubgraph 9) (hcard : G.S.card = 242)
     have hd' : (G.yDeg x : Int) = 9 - (G.sDeg x : Int) := by omega
     rw [hd']
     ring
-  rw [Finset.sum_congr rfl hterm, Finset.sum_sub_distrib, Finset.sum_add_distrib,
-      Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul]
-  norm_num [hy, hs'] 
-  omega
+  calc
+    _ = ∑ x ∈ G.Y, ((G.sDeg x : Int)*((G.sDeg x : Int)-1) -
+        12*(G.sDeg x : Int) + 42 - (squareCount G x : Int)) :=
+      Finset.sum_congr rfl hterm
+    _ = 172 := by
+      simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum,
+        Finset.sum_const, nsmul_eq_mul]
+      norm_num [hy, hs']
+      omega
 
+#print axioms emptyPairs_partition_count
+#print axioms squareCount_eq_unordered
 #print axioms two_mul_squareCount
 #print axioms sum_squareCount
 #print axioms falling_shell

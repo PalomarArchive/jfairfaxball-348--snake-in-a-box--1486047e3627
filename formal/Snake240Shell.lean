@@ -60,4 +60,79 @@ theorem pooled_first_moments (p : Fin 242 → Fin 9 → Bool)
 
 #print axioms pooled_first_moments
 
+/-- Opposite parity of the two endpoints of a 241-edge prefix.
+    Uses the unchanged upstream parityVec_flip lemma (MIT). -/
+theorem endpoint_parity (p : Fin 242 → Fin 9 → Bool) (hp : IsSnake (L := 241) p) :
+    parityVec (p 241) = !parityVec (p 0) := by
+  let ix (j : Nat) : Fin 242 := ⟨min j 241, by omega⟩
+  have hix : ∀ j ≤ 241, (ix j).val = j := fun j hj => Nat.min_eq_left hj
+  have hstep : ∀ j < 241, parityVec (p (ix (j+1))) = !parityVec (p (ix j)) := by
+    intro j hj
+    have ha : Adj (p (ix j)) (p (ix (j+1))) := by
+      apply (hp.2 _ _).mpr
+      left
+      rw [hix j (by omega), hix (j+1) (by omega)]
+    obtain ⟨i, hi⟩ := adj_iff_exists_flip.mp ha
+    rw [hi, parityVec_flip]
+  have heven : ∀ j ≤ 120, parityVec (p (ix (2*j))) = parityVec (p (ix 0)) := by
+    intro j
+    induction j with
+    | zero => intro _; rfl
+    | succ k ih =>
+      intro hk
+      rw [show 2*(k+1) = (2*k+1)+1 by omega, hstep _ (by omega),
+        hstep _ (by omega), Bool.not_not, ih (by omega)]
+  have hlast := hstep 240 (by omega)
+  have h120 := heven 120 (by omega)
+  change parityVec (p 241) = !parityVec (p 240) at hlast
+  change parityVec (p 240) = parityVec (p 0) at h120
+  rw [hlast, h120]
+
+/-- No vertex can be adjacent to both endpoints of this odd-length snake. -/
+theorem endpoint_mark_le_one (p : Fin 242 → Fin 9 → Bool)
+    (hp : IsSnake (L := 241) p) (x : Fin 9 → Bool) :
+    (CubeSubgraph.ofSnake hp (by decide)).eps1 x ≤ 1 := by
+  classical
+  let G := CubeSubgraph.ofSnake hp (by decide)
+  change (Finset.univ.filter fun i : Fin 9 =>
+    LeapsInBounds.Proofs.HypercubeShell.flip x i ∈ G.E0).card ≤ 1
+  apply Finset.card_le_one.mpr
+  intro a ha b hb
+  have ha' := (Finset.mem_filter.mp ha).2
+  have hb' := (Finset.mem_filter.mp hb).2
+  have hE : G.E0 = {p (0 : Fin 242), p (241 : Fin 242)} :=
+    CubeSubgraph.ofSnake_E0 hp (by decide)
+  rw [hE] at ha' hb'
+  simp only [Finset.mem_insert, Finset.mem_singleton] at ha' hb'
+  have hs : parityVec (LeapsInBounds.Proofs.HypercubeShell.flip x a) =
+      parityVec (LeapsInBounds.Proofs.HypercubeShell.flip x b) := by
+    rw [parityVec_flip, parityVec_flip]
+  have hpar := endpoint_parity p hp
+  rcases ha' with ha' | ha' <;> rcases hb' with hb' | hb'
+  · exact flip_inj_coord (ha'.trans hb'.symm)
+  · rw [ha', hb', hpar] at hs
+    cases parityVec (p 0) <;> simp at hs
+  · rw [ha', hb', hpar] at hs
+    cases parityVec (p 0) <;> simp at hs
+  · exact flip_inj_coord (ha'.trans hb'.symm)
+
+/-- The upstream zero-shell theorem excludes isolated complement vertices. -/
+theorem complement_degree_pos (G : CubeSubgraph 9) (hcard : G.S.card = 242)
+    (hsnake : G.isSnake = true) (x : Fin 9 → Bool) (hx : x ∈ G.Y) :
+    1 ≤ G.yDeg x := by
+  have hz := G.yn_eq_zero (by decide : 3 ≤ 9) (by simp [hsnake, hcard])
+  by_contra hn
+  have hd := G.sDeg_add_yDeg x
+  have hs : G.sDeg x = 9 := by omega
+  have hm : x ∈ G.Ym 9 := by
+    change x ∈ G.Y.filter (fun v => G.sDeg v = 9)
+    exact Finset.mem_filter.mpr ⟨hx, hs⟩
+  have hc : (G.Ym 9).card = 0 := hz
+  have hp := Finset.card_pos.mpr ⟨x, hm⟩
+  omega
+
+#print axioms endpoint_parity
+#print axioms endpoint_mark_le_one
+#print axioms complement_degree_pos
+
 end Snake240
