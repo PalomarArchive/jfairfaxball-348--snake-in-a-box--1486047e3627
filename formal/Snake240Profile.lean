@@ -3164,4 +3164,171 @@ theorem actualG1234_sum (G : CubeSubgraph 9) (hcard : G.S.card = 242)
 
 #print axioms actualG1234_sum
 
+
+/- S022: closure transport, triple isolation and path-index counting. -/
+
+/-- A pure source has three distinct exterior directions. -/
+theorem pure_dirs_triple (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (hr : G.yDeg x = 3) :
+    ∃ a b c : Fin 9, a ≠ b ∧ a ≠ c ∧ b ≠ c ∧ exteriorDirs G x = {a,b,c} := by
+  classical
+  let D := exteriorDirs G x
+  have hD : D.card = 3 := (exteriorDirs_card G x).trans hr
+  obtain ⟨a,ha⟩ := Finset.card_pos.mp (show 0 < D.card by omega)
+  have h2 : (D.erase a).card = 2 := by
+    have hh := Finset.card_erase_add_one ha
+    omega
+  obtain ⟨b,c,hbc,hbcD⟩ := Finset.card_eq_two.mp h2
+  have hb : b ∈ D.erase a := by rw [hbcD]; simp
+  have hc : c ∈ D.erase a := by rw [hbcD]; simp
+  have hab : a ≠ b := Ne.symm (Finset.mem_erase.mp hb).1
+  have hac : a ≠ c := Ne.symm (Finset.mem_erase.mp hc).1
+  refine ⟨a,b,c,hab,hac,hbc,?_⟩
+  change D = {a,b,c}
+  rw [← hbcD,Finset.insert_erase ha]
+
+/-- All three back ports are simultaneously isolated, with the identical
+    target for every permutation of the source triple. -/
+theorem pure_threeFace_isolated (G : CubeSubgraph 9) (hcard : G.S.card = 242)
+    (x : Fin 9 → Bool) (hx : x ∈ G.Y) (hr : G.yDeg x = 3)
+    (he : G.eps1 x = 0) (hq : G.rCount x = 0) (ht : squareCount G x = 0)
+    (a b c : Fin 9) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
+    (hD : exteriorDirs G x = {a,b,c}) :
+    let y := F (F (F x a) b) c
+    y ∈ G.Y ∧ exteriorDirs G x ⊆ snakeDirs G y \\ activeDirs G y := by
+  classical
+  let y := F (F (F x a) b) c
+  have htgt := pure_threeFace_target G x a b c hab hac hbc hD ht
+  have ha := pure_back_direction_inactive G hcard x hx hr he hq ht a b c hab hac hbc hD
+  have hDba : exteriorDirs G x = {b,a,c} := by
+    rw [hD]
+    ext i
+    simp only [Finset.mem_insert, Finset.mem_singleton]
+    tauto
+  have hb := pure_back_direction_inactive G hcard x hx hr he hq ht b a c
+    hab.symm hbc hac hDba
+  rw [flip_comm x b a] at hb
+  have hDca : exteriorDirs G x = {c,a,b} := by
+    rw [hD]
+    ext i
+    simp only [Finset.mem_insert, Finset.mem_singleton]
+    tauto
+  have hc := pure_back_direction_inactive G hcard x hx hr he hq ht c a b
+    hac.symm hbc.symm hab hDca
+  rw [flip_comm x c a,flip_comm (F x a) c b] at hc
+  refine ⟨htgt.1,?_⟩
+  intro i hi
+  rw [hD] at hi
+  refine Finset.mem_sdiff.mpr ⟨htgt.2 hi,?_⟩
+  simp only [Finset.mem_insert,Finset.mem_singleton] at hi
+  rcases hi with rfl | rfl | rfl
+  · exact ha
+  · exact hb
+  · exact hc
+
+/-- The three labelled back ports reconstruct the source without any
+    assumption about the target's other snake neighbours. -/
+theorem pure_threeFace_reconstruct (x : Fin 9 → Bool) (a b c : Fin 9) :
+    F (F (F (F (F (F x a) b) c) a) b) c = x := by
+  rw [flip_comm (F (F x a) b) c a,flip_comm (F x a) b a,flip_self,
+    flip_comm (F x b) c b,flip_self,flip_self]
+
+/-- Opposite degree is at most six by the three distinct S back ports. -/
+theorem pure_target_degree_upper (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (a b c : Fin 9) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
+    (hD : exteriorDirs G x = {a,b,c}) (ht : squareCount G x = 0) :
+    G.yDeg (F (F (F x a) b) c) ≤ 6 := by
+  have hs := (pure_threeFace_target G x a b c hab hac hbc hD ht).2
+  have h := Finset.card_le_card hs
+  rw [snakeDirs_card] at h
+  have h3 := exteriorDirs_card G x
+  rw [hD] at h3
+  have hc3 : ({a,b,c} : Finset (Fin 9)).card = 3 := by simp [hab,hac,hbc]
+  rw [hc3] at h
+  have hd := G.sDeg_add_yDeg (F (F (F x a) b) c)
+  omega
+
+/-- Nonbacktracking paths of six edges in a line have index gap six.
+    This is the index argument for a double-hit column, independent
+    of the coordinate geometry that supplies its seven vertices. -/
+theorem six_step_index_gap (a b c d e f g : Nat)
+    (h1 : a+1=b ∨ b+1=a) (h2 : b+1=c ∨ c+1=b)
+    (h3 : c+1=d ∨ d+1=c) (h4 : d+1=e ∨ e+1=d)
+    (h5 : e+1=f ∨ f+1=e) (h6 : f+1=g ∨ g+1=f)
+    (h02 : a ≠ c) (h13 : b ≠ d) (h24 : c ≠ e)
+    (h35 : d ≠ f) (h46 : e ≠ g) :
+    (a+1=b ∧ b+1=c ∧ c+1=d ∧ d+1=e ∧ e+1=f ∧ f+1=g) ∨
+    (b+1=a ∧ c+1=b ∧ d+1=c ∧ e+1=d ∧ f+1=e ∧ g+1=f) := by
+  omega
+
+/-- A finite set of distinct double-column paths with endpoints among
+    three diagonal indices has at most two members.  The injection into
+    the larger endpoint is justified by gap six and path uniqueness;
+    the minimum diagonal index is never an image. -/
+theorem double_column_index_cap {α : Type*} [DecidableEq α]
+    (C : Finset α) (D : Finset Nat) (lo hi : α → Nat)
+    (hD : D.card = 3)
+    (hends : ∀ j ∈ C, lo j ∈ D ∧ hi j ∈ D ∧ lo j + 6 = hi j)
+    (hinj : ∀ j ∈ C, ∀ k ∈ C, lo j = lo k → hi j = hi k → j = k) :
+    C.card ≤ 2 := by
+  classical
+  have hne : D.Nonempty := Finset.card_pos.mp (by omega)
+  let m := D.min' hne
+  have hm : m ∈ D := Finset.min'_mem D hne
+  have hmap : ∀ j ∈ C, hi j ∈ D.erase m := by
+    intro j hj
+    obtain ⟨hl,hh,hgap⟩ := hends j hj
+    have hmin : m ≤ lo j := Finset.min'_le D _ hl
+    exact Finset.mem_erase.mpr ⟨by omega,hh⟩
+  have hinj' : Set.InjOn hi ↑C := by
+    intro j hj k hk he
+    have h1 := (hends j hj).2.2
+    have h2 := (hends k hk).2.2
+    exact hinj j hj k hk (by omega) he
+  have hcap := Finset.card_le_card_of_injOn hi hmap hinj'
+  have hcard := Finset.card_erase_add_one hm
+  omega
+
+/-- Small triple-family sizes, together with the four-set overlap rule
+    and the existing five-set double count, give the exact budget. -/
+theorem triple_family_small_cap {α : Type*} [DecidableEq α]
+    (D : Finset α) (T : Finset (Finset α)) (hD : D.card ≤ 5)
+    (hT : ∀ A ∈ T, A ⊆ D ∧ A.card = 3)
+    (hfour : ∀ B ⊆ D, B.card = 4 → (T.filter (fun A => A ⊆ B)).card ≤ 2) :
+    T.card ≤ (if D.card = 3 then 1 else if D.card = 4 then 2
+      else if D.card = 5 then 5 else 0) := by
+  classical
+  by_cases h3 : D.card = 3
+  · simp only [h3,if_true]
+    apply Finset.card_le_one.mpr
+    intro A hA B hB
+    have ha := Finset.eq_of_subset_of_card_le (hT A hA).1 (by rw [(hT A hA).2,h3])
+    have hb := Finset.eq_of_subset_of_card_le (hT B hB).1 (by rw [(hT B hB).2,h3])
+    exact ha.trans hb.symm
+  by_cases h4 : D.card = 4
+  · simp only [h3,h4,if_false,if_true]
+    have hh := hfour D (fun _ h => h) h4
+    have he : T.filter (fun A => A ⊆ D) = T := by
+      apply Finset.filter_eq_self.mpr
+      exact fun A hA => (hT A hA).1
+    rwa [he] at hh
+  by_cases h5 : D.card = 5
+  · simp only [h3,h4,h5,if_false,if_true]
+    exact triple_family_five_cap D T h5 hT hfour
+  simp only [h3,h4,h5,if_false]
+  by_contra hn
+  have hp : 0 < T.card := by omega
+  obtain ⟨A,hA⟩ := Finset.card_pos.mp hp
+  have hsub := Finset.card_le_card (hT A hA).1
+  have hcard := (hT A hA).2
+  omega
+
+#print axioms pure_dirs_triple
+#print axioms pure_threeFace_isolated
+#print axioms pure_threeFace_reconstruct
+#print axioms pure_target_degree_upper
+#print axioms six_step_index_gap
+#print axioms double_column_index_cap
+#print axioms triple_family_small_cap
+
 end Snake240
