@@ -4307,4 +4307,148 @@ theorem pure_exception_card (p : Fin 242 → Fin 9 → Bool)
 #print axioms pure_exception_recovery
 #print axioms pure_exception_card
 
+
+@[expose] def closureBudget (m : Int) : Int :=
+  if m == 3 then 1 else if m == 4 then 2 else if m == 5 then 5 else 0
+
+@[expose] noncomputable def actualClosureCap (G : CubeSubgraph 9) (y : Fin 9 → Bool) : Int :=
+  let r := G.yDeg y
+  let q := (G.rCount y : Int)
+  let m := if q == 0 then 9-(r : Int) else max 0 (8-(r : Int)-q)
+  if decide (r ≥ 4) && decide (r ≤ 6) then closureBudget m else 0
+
+theorem closureBudget_nonneg (m : Int) : 0 ≤ closureBudget m := by
+  unfold closureBudget
+  split <;> try omega
+  split <;> try omega
+  split <;> omega
+
+theorem actualClosureCap_nonneg (G : CubeSubgraph 9) (y : Fin 9 → Bool) :
+    0 ≤ actualClosureCap G y := by
+  unfold actualClosureCap
+  dsimp only
+  split
+  · exact closureBudget_nonneg _
+  · omega
+
+/-- The small triple budget is monotone on the only relevant range. -/
+theorem closureBudget_mono (d m : Int) (hd : 0 ≤ d) (hdm : d ≤ m) (hm : m ≤ 5) :
+    closureBudget d ≤ closureBudget m := by
+  have hd5 : d ≤ 5 := by omega
+  have hm0 : 0 ≤ m := by omega
+  interval_cases d <;> interval_cases m <;> norm_num [closureBudget] at *
+
+/-- Regular source fibres satisfy the actual (r,q)-dependent budget. -/
+theorem pure_regular_fibre_bound (p : Fin 242 → Fin 9 → Bool)
+    (hp : IsSnake (L := 241) p) (y : Fin 9 → Bool) :
+    let G := CubeSubgraph.ofSnake hp (by decide)
+    let R := G.Y.filter (fun x => PureSource G x ∧ 4 ≤ G.yDeg (pureOpposite G x))
+    (((R.filter (fun x => pureOpposite G x = y)).card) : Int) ≤ actualClosureCap G y := by
+  classical
+  let G := CubeSubgraph.ofSnake hp (by decide)
+  let R := G.Y.filter (fun x => PureSource G x ∧ 4 ≤ G.yDeg (pureOpposite G x))
+  let V := R.filter (fun x => pureOpposite G x = y)
+  let O := G.Y.filter (fun x => PureSource G x ∧ pureOpposite G x = y)
+  let D := snakeDirs G y \\ activeDirs G y
+  let q := (G.rCount y : Int)
+  let m := if q == 0 then 9-(G.yDeg y : Int) else max 0 (8-(G.yDeg y : Int)-q)
+  have hcard : G.S.card = 242 := CubeSubgraph.ofSnake_card hp (by decide)
+  change (V.card : Int) ≤ actualClosureCap G y
+  by_cases hr : 4 ≤ G.yDeg y ∧ G.yDeg y ≤ 6
+  · have hvsub : V ⊆ O := by
+      intro x hx
+      have h := Finset.mem_filter.mp hx
+      have h' := Finset.mem_filter.mp h.1
+      exact Finset.mem_filter.mpr ⟨h'.1,h'.2.1,h.2⟩
+    have hvo : (V.card : Int) ≤ O.card := by exact_mod_cast Finset.card_le_card hvsub
+    have hsmall := pure_fibre_card G hcard y hr.1
+    change O.card ≤ if D.card = 3 then 1 else if D.card = 4 then 2
+      else if D.card = 5 then 5 else 0 at hsmall
+    have hcap : (O.card : Int) ≤ closureBudget (D.card : Int) := by
+      by_cases h3 : D.card = 3 <;> by_cases h4 : D.card = 4 <;> by_cases h5 : D.card = 5 <;>
+        simp [closureBudget,beq_iff_eq,h3,h4,h5] at hsmall ⊢ <;> omega
+    have hdm : (D.card : Int) ≤ m := isolated_direction_cap p hp y
+    have hm5 : m ≤ 5 := by
+      have hr4 := hr.1
+      have hq : 0 ≤ q := by dsimp [q]; omega
+      dsimp [m]
+      split <;> omega
+    have hmono := closureBudget_mono (D.card : Int) m (by omega) hdm hm5
+    have hEq : actualClosureCap G y = closureBudget m := by
+      simp [actualClosureCap,m,q,hr.1,hr.2]
+    rw [hEq]
+    exact hvo.trans (hcap.trans hmono)
+  · have hzero : V.card = 0 := by
+      apply Finset.card_eq_zero.mpr
+      apply Finset.eq_empty_iff_forall_notMem.mpr
+      intro x hx
+      have h := Finset.mem_filter.mp hx
+      have h' := Finset.mem_filter.mp h.1
+      have hh := (pureOpposite_geometry G hcard x h'.2.1).2.2.1
+      rw [h.2] at hh
+      have h4 := h'.2.2
+      rw [h.2] at h4
+      exact hr ⟨h4,hh⟩
+    rw [hzero]
+    exact actualClosureCap_nonneg G y
+
+/-- Actual global three-face closure. Every pure source is transported
+    exactly once to a regular target or to a uniquely recovering endpoint.
+    This is the last of the six structural inequalities in S009. -/
+theorem actualClosure_sum (p : Fin 242 → Fin 9 → Bool)
+    (hp : IsSnake (L := 241) p) :
+    let G := CubeSubgraph.ofSnake hp (by decide)
+    (∑ x ∈ G.Y, actualClosure G x) ≤ 2 := by
+  classical
+  let G := CubeSubgraph.ofSnake hp (by decide)
+  let P := G.Y.filter (PureSource G)
+  let R := G.Y.filter (fun x => PureSource G x ∧ 4 ≤ G.yDeg (pureOpposite G x))
+  let E := G.Y.filter (fun x => PureSource G x ∧ G.yDeg (pureOpposite G x) = 3)
+  let f := pureOpposite G
+  have hcard : G.S.card = 242 := CubeSubgraph.ofSnake_card hp (by decide)
+  have hdis : Disjoint R E := by
+    apply Finset.disjoint_left.mpr
+    intro x hx he
+    have h4 := (Finset.mem_filter.mp hx).2.2
+    have h3 := (Finset.mem_filter.mp he).2.2
+    omega
+  have hunion : R ∪ E = P := by
+    ext x
+    simp only [R,E,P,Finset.mem_union,Finset.mem_filter]
+    constructor
+    · rintro (⟨hY,hP,_⟩ | ⟨hY,hP,_⟩)
+      · exact ⟨hY,hP⟩
+      · exact ⟨hY,hP⟩
+    · rintro ⟨hY,hP⟩
+      have hr := (pure_target_counts p hp x hP).1
+      by_cases h4 : 4 ≤ G.yDeg (f x)
+      · exact Or.inl ⟨hY,hP,h4⟩
+      · exact Or.inr ⟨hY,hP,by dsimp [f] at h4; omega⟩
+  have hsplit : P.card = R.card + E.card := by
+    rw [← hunion,Finset.card_union_of_disjoint hdis]
+  have hE : E.card ≤ 2 := pure_exception_card p hp
+  have hmap : ∀ x ∈ R, f x ∈ G.Y := by
+    intro x hx
+    exact (pureOpposite_geometry G hcard x (Finset.mem_filter.mp hx).2.1).1
+  have htr : (∑ y ∈ G.Y, ((R.filter (fun x => f x = y)).card : Int)) = R.card :=
+    finite_transport_card R G.Y f hmap
+  have hcap : (∑ y ∈ G.Y, ((R.filter (fun x => f x = y)).card : Int)) ≤
+      ∑ y ∈ G.Y, actualClosureCap G y := by
+    apply Finset.sum_le_sum
+    intro y _
+    exact pure_regular_fibre_bound p hp y
+  rw [htr] at hcap
+  have hpoint : ∀ x ∈ G.Y, actualClosure G x =
+      (if PureSource G x then (1 : Int) else 0) - actualClosureCap G x := by
+    intro x hx
+    simp [actualClosure,actualClosureCap,closureBudget,PureSource,hx,flag,
+      Bool.and_eq_true,beq_iff_eq,and_assoc]
+  change (∑ x ∈ G.Y, actualClosure G x) ≤ 2
+  rw [Finset.sum_congr rfl hpoint,Finset.sum_sub_distrib,incidence_indicator]
+  change (P.card : Int) - (∑ y ∈ G.Y, actualClosureCap G y) ≤ 2
+  omega
+
+#print axioms pure_regular_fibre_bound
+#print axioms actualClosure_sum
+
 end Snake240
