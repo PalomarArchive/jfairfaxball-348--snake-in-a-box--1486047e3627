@@ -66,3 +66,6 @@ S003 <=243 survived a fresh proof audit. [S004](research/S004_OPERATION_INDEPEND
 
 ## S010 same-parity checkpoint (15 December 2026)
 [S010](research/S010_OPERATION_SAME_PARITY_CLOSURE.md) independently reproduces S009 (31454 profiles, margin 5500); no <=239 proof. New endpoint leaf incidence <=4, same-parity owner/closure and marked-extra matching cuts; [exact rational witness](research/verification/verify_s010.js) remains feasible in local relaxation, not a snake. Owner authorizes continuation; S009 <=240 and publication handover remain separate, no Lean/external acceptance. [Next](NEXT.md).
+
+## S011 lateral transport checkpoint (15 December 2026)
+[S011](research/S011_OPERATION_LATERAL_TRANSPORT.md) proves double-cheap extra-site exclusivity and three parity cuts, excluding S010's exact witness. Stronger exact local aggregates survive both endpoint cases (46/47 profiles); [verifier](research/verification/verify_s011.js). Conditional leaf-linked three-face transport opens next route. No <=239 proof; S009 <=240 and publication handover unchanged, no Lean or external acceptance. See also [Hashimoto comparison](research/PRIOR_ART_HASHIMOTO.md). [Next](NEXT.md).

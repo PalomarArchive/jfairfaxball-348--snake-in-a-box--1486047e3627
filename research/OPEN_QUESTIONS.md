@@ -29,3 +29,6 @@
 
 ## S010 superseding priorities
 Owner has withdrawn stopping rule. <=239 remains open: exact D>=4 rational witness survives all S010 cuts; D=2 final strong relaxation not resolved. Prioritize role-labelled lateral transport of r3 K227 t1 and degree2 t0 extra sites, same-square joint compatibility and marked-extra endpoint assignment. S009 <=240 publication checkpoint preserved; independent Lean and Hashimoto review still needed.
+
+## S011 priorities
+Both endpoint cases feasible in exact strengthened local relaxation; old S010 witness excluded. Prioritize joint leaf-linked K137,t1 and pure K333,t0 closure, actual high-square versus low-low K22H roles, q forest at leaves, marked/double owner assignments and imported Hashimoto cuts. Seek <=239 exact certificate; preserve S009 and handover.
