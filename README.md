@@ -111,3 +111,7 @@ Code pin `8b9284939a134661f4576cfb87a03d30561610c1`. S020 conditional contradict
 
 ## S022 — Final Assembly (2026-12-15)
 Independent unconditional Solution and all six structural sum proof candidates now exist at code checkpoint `22b03643d6218e81a1738652b58ad05c55b40eb7`. The owner-cut errors from S021 have source repairs; closure includes canonical isolated triples, actual four-set overlap, double-column index capacity, endpoint recovery and exact transport. Full kernel/axiom/Comparator certification remains pending; do not advertise the 240-edge bound as formally certified. Arithmetic and S009/S005 preserved. See [S022 report]( https://github.com/jfairfaxball-348/snake-in-a-box/blob/main/research/S022_OPERATION_FINAL_ASSEMBLY.md ).
+
+
+## S023 — Kernel Acceptance (15 December 2026)
+Bulk compiler repairs at `67bffcad2923ad9b3b376d95b32ee3e63655143c`. Prior geometry run 49644797261 failed; full run 49644883549 cancelled before axiom audit and Comparator. New bounded run 49646707957 arithmetic passed; geometry and full run 49646707761 pending at report. All six sums remain source candidates until successful module and independent Solution build. No certified headline or external acceptance. S009, S005 and S014 unchanged. See research/S023_OPERATION_KERNEL_ACCEPTANCE.md and NEXT.md.
