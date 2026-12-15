@@ -2593,4 +2593,361 @@ theorem pure_diagonal_hit_forces_exterior (G : CubeSubgraph 9) (hcard : G.S.card
 #print axioms finite_transport_capacity
 #print axioms pure_diagonal_hit_forces_exterior
 
+/- S021: owner incidence rows, including marked-port multiplicity. -/
+def OwnerAt (G : CubeSubgraph 9) (c x : Fin 9 → Bool) : Prop :=
+  x ∈ G.Y ∧ G.yDeg x = 2 ∧ squareCount G x = 1 ∧
+    G.yn2Corner (by decide) x = c
+
+theorem owner_port_spec (G : CubeSubgraph 9) (c x : Fin 9 → Bool)
+    (ho : OwnerAt G c x) (i : Fin 9) (hi : i ∈ exteriorDirs G x) :
+    F c i ∈ G.Y ∧ Adj (F c i) x ∧ G.yDeg (F c i) ∈ actualProfile G x := by
+  obtain ⟨j,hij,hD⟩ := degreeTwo_pair_through G x ho.2.1 i hi
+  have hceq : c = F (F x i) j :=
+    ho.2.2.2.symm.trans (degreeTwo_opposite_eq G x ho.1 ho.2.1 i j hij hD)
+  have hj : j ∈ exteriorDirs G x := by rw [hD]; simp
+  have hji : F c i = F x j := by rw [hceq,flip_comm (F x i) j i,flip_self]
+  rw [hji]
+  exact ⟨(Finset.mem_filter.mp hj).2,adj_symm.mpr (adj_flip _ _),
+    (profile_mem_direction G x _).mpr ⟨j,hj,rfl⟩⟩
+
+theorem owner_port_count (G : CubeSubgraph 9) (c x : Fin 9 → Bool)
+    (ho : OwnerAt G c x) (k : Nat) :
+    (((exteriorDirs G x).filter (fun i => G.yDeg (F c i) = k)).card : Int) =
+      count (actualProfile G x) k := by
+  classical
+  obtain ⟨a,b,hab,hD⟩ := Finset.card_eq_two.mp
+    ((exteriorDirs_card G x).trans ho.2.1)
+  have hceq : c = F (F x a) b :=
+    ho.2.2.2.symm.trans (degreeTwo_opposite_eq G x ho.1 ho.2.1 a b hab hD)
+  have hca : F c a = F x b := by rw [hceq,flip_comm (F x a) b a,flip_self]
+  have hcb : F c b = F x a := by rw [hceq,flip_self]
+  rw [profile_count_directional,hD]
+  by_cases ha : G.yDeg (F x a) = k <;> by_cases hb : G.yDeg (F x b) = k <;>
+    simp [hca,hcb,ha,hb,hab]
+
+/-- Each owner has two distinct ordered square presentations at the high
+    opposite, and an ordered square presentation determines its owner. -/
+theorem owner_square_fibre_cap (G : CubeSubgraph 9) (c : Fin 9 → Bool)
+    (O : Finset (Fin 9 → Bool)) (ho : ∀ x ∈ O, OwnerAt G c x) :
+    (O.card : Int) ≤ (squareCount G c : Int) := by
+  classical
+  let f (p : Fin 9 × Fin 9) := F (F c p.1) p.2
+  let A := (emptyPairs G c).filter (fun p => f p ∈ O)
+  have hm : ∀ p ∈ A, f p ∈ O := fun p hp => (Finset.mem_filter.mp hp).2
+  have hsum := finite_transport_card A O f hm
+  have hf : ∀ x ∈ O, (2 : Int) ≤ ((A.filter (fun p => f p = x)).card : Int) := by
+    intro x hx
+    have h := ho x hx
+    obtain ⟨a,b,hab,hD⟩ := Finset.card_eq_two.mp ((exteriorDirs_card G x).trans h.2.1)
+    have hh := owner_pair_at_opposite G x h.1 h.2.1 h.2.2.1 a b hab hD
+    change G.yn2Corner (by decide) x ∈ G.Y ∧
+      x = F (F (G.yn2Corner (by decide) x) a) b ∧
+      (a,b) ∈ emptyPairs G (G.yn2Corner (by decide) x) ∧
+      (b,a) ∈ emptyPairs G (G.yn2Corner (by decide) x) at hh
+    rw [h.2.2.2] at hh
+    have hf1 : f (a,b) = x := hh.2.1.symm
+    have hf2 : f (b,a) = x := by change F (F c b) a = x; rw [flip_comm]; exact hf1
+    have hsub : ({(a,b),(b,a)} : Finset (Fin 9 × Fin 9)) ⊆ A.filter (fun p => f p = x) := by
+      intro p hp
+      simp only [Finset.mem_insert,Finset.mem_singleton] at hp
+      rcases hp with rfl | rfl
+      · exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨hh.2.2.1,hf1.symm ▸ hx⟩,hf1⟩
+      · exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨hh.2.2.2,hf2.symm ▸ hx⟩,hf2⟩
+    have hne : (a,b) ≠ (b,a) := fun h => hab (congrArg Prod.fst h)
+    have hh' := Finset.card_le_card hsub
+    rw [Finset.card_pair hne] at hh'
+    exact_mod_cast hh'
+  have h := Finset.sum_le_sum hf
+  rw [hsum] at h
+  simp [nsmul_eq_mul] at h
+  have hA := Finset.card_le_card (Finset.filter_subset (fun p => f p ∈ O) (emptyPairs G c))
+  change A.card ≤ (emptyPairs G c).card at hA
+  have ht := two_mul_squareCount G c
+  omega
+
+theorem owner_port_mass_sum {α β : Type*} [DecidableEq β]
+    (A : Finset α) (D : Finset β) (ports : α → Finset β) :
+    (∑ i ∈ D, ((A.filter (fun x => i ∈ ports x)).card : Int)) =
+      ∑ x ∈ A, ((D.filter (fun i => i ∈ ports x)).card : Int) := by
+  classical
+  simp_rw [← incidence_indicator]
+  exact Finset.sum_comm
+
+set_option maxHeartbeats 2000000 in
+/-- All four local owner-packing inequalities at once. U are unmarked
+    owners, Z marked owners and B the unmarked 33 subfamily. The hypotheses
+    describe actual degree-two owner fibres and their proved profiles, not
+    any assumption of the desired cuts. -/
+theorem owner_local_pack (G : CubeSubgraph 9) (c : Fin 9 → Bool)
+    (hc : c ∈ G.Y) (hhigh : 7 ≤ G.yDeg c)
+    (U Z B : Finset (Fin 9 → Bool))
+    (hUZ : Disjoint U Z) (hBU : B ⊆ U)
+    (ho : ∀ x ∈ U ∪ Z, OwnerAt G c x)
+    (hu : ∀ x ∈ U, G.eps1 x = 0 ∧
+      (actualProfile G x = [2,4] ∨ actualProfile G x = [3,3]))
+    (hz : ∀ x ∈ Z, actualProfile G x = [2,3])
+    (hb : ∀ x ∈ B, actualProfile G x = [3,3]) :
+    let n2 := count (actualProfile G c) 2
+    let n3 := count (actualProfile G c) 3
+    let n4 := count (actualProfile G c) 4
+    let t := (squareCount G c : Int)
+    (B.card : Int) ≤ min t (n3/2) ∧
+      (Z.card : Int) ≤ min t (min n2 (2*n3)) ∧
+      2*(U.card : Int)+(Z.card : Int) ≤ min (2*t) (n2+n3+n4) ∧
+      4*(B.card : Int)+(Z.card : Int) ≤ 2*n3 := by
+  classical
+  let D := exteriorDirs G c
+  let D2 := D.filter (fun i => G.yDeg (F c i) = 2)
+  let D3 := D.filter (fun i => G.yDeg (F c i) = 3)
+  let D4 := D.filter (fun i => G.yDeg (F c i) = 4)
+  let D234 := (D2 ∪ D3) ∪ D4
+  let u (i : Fin 9) := ((U.filter (fun x => i ∈ exteriorDirs G x)).card : Int)
+  let z (i : Fin 9) := ((Z.filter (fun x => i ∈ exteriorDirs G x)).card : Int)
+  let b (i : Fin 9) := ((B.filter (fun x => i ∈ exteriorDirs G x)).card : Int)
+  have hU : ∀ x ∈ U, OwnerAt G c x := fun x hx => ho x (Finset.mem_union_left _ hx)
+  have hZ : ∀ x ∈ Z, OwnerAt G c x := fun x hx => ho x (Finset.mem_union_right _ hx)
+  have hB : ∀ x ∈ B, OwnerAt G c x := fun x hx => hU x (hBU hx)
+  have hD2 : (D2.card : Int) = count (actualProfile G c) 2 := (profile_count_directional G c 2).symm
+  have hD3 : (D3.card : Int) = count (actualProfile G c) 3 := (profile_count_directional G c 3).symm
+  have hD4 : (D4.card : Int) = count (actualProfile G c) 4 := (profile_count_directional G c 4).symm
+  have hD234 : (D234.card : Int) ≤ (D2.card : Int)+(D3.card : Int)+(D4.card : Int) := by
+    have h1 := Finset.card_union_le D2 D3
+    have h2 := Finset.card_union_le (D2 ∪ D3) D4
+    change D234.card ≤ _ at h2
+    omega
+  have hSep : ∀ x ∈ U, ∀ y ∈ U ∪ Z, x ≠ y →
+      Disjoint (exteriorDirs G x) (exteriorDirs G y) := by
+    intro x hx y hy hne
+    have hx' := hU x hx
+    have hy' := ho y hy
+    exact common_opposite_unmarked_disjoint G x y hx'.1 hy'.1 hx'.2.1 hy'.2.1
+      hx'.2.2.1 hy'.2.2.1 (hu x hx).1 hne (hx'.2.2.2.trans hy'.2.2.2.symm)
+  have huRow : ∀ i, u i ≤ 1 := by
+    intro i
+    have hh : (U.filter (fun x => i ∈ exteriorDirs G x)).card ≤ 1 := by
+      apply Finset.card_le_one.mpr
+      intro x hx y hy
+      have hx' := Finset.mem_filter.mp hx
+      have hy' := Finset.mem_filter.mp hy
+      by_contra hne
+      exact (Finset.disjoint_left.mp (hSep x hx'.1 y (Finset.mem_union_left _ hy'.1) hne))
+        hx'.2 hy'.2
+    exact_mod_cast hh
+  have hbRow : ∀ i, b i ≤ u i := by
+    intro i
+    have hh : B.filter (fun x => i ∈ exteriorDirs G x) ⊆
+        U.filter (fun x => i ∈ exteriorDirs G x) := by
+      intro x hx
+      have hh := Finset.mem_filter.mp hx
+      exact Finset.mem_filter.mpr ⟨hBU hh.1,hh.2⟩
+    exact_mod_cast Finset.card_le_card hh
+  have hSepRow : ∀ i, 0 < u i → z i = 0 := by
+    intro i hi
+    obtain ⟨x,hx⟩ := Finset.card_pos.mp (show 0 < (U.filter (fun x => i ∈ exteriorDirs G x)).card by
+      change 0 < ((U.filter (fun x => i ∈ exteriorDirs G x)).card : Int) at hi
+      omega)
+    have hx' := Finset.mem_filter.mp hx
+    have hzero : (Z.filter (fun y => i ∈ exteriorDirs G y)).card = 0 := by
+      apply Finset.card_eq_zero.mpr
+      apply Finset.eq_empty_iff_forall_notMem.mpr
+      intro y hy
+      have hy' := Finset.mem_filter.mp hy
+      have hne : x ≠ y := fun h => (Finset.disjoint_left.mp hUZ) hx'.1 (h.symm ▸ hy'.1)
+      exact (Finset.disjoint_left.mp (hSep x hx'.1 y (Finset.mem_union_right _ hy'.1) hne))
+        hx'.2 hy'.2
+    simp [z,hzero]
+  have hzRow2 : ∀ i ∈ D2, z i ≤ 1 := by
+    intro i hi
+    have hi2 : G.yDeg (F c i) = 2 := (Finset.mem_filter.mp hi).2
+    have h : (Z.filter (fun x => i ∈ exteriorDirs G x)).card ≤ 1 := by
+      apply Finset.card_le_one.mpr
+      intro x hx y hy
+      have hx' := Finset.mem_filter.mp hx
+      have hy' := Finset.mem_filter.mp hy
+      have ox := hZ x hx'.1
+      have oy := hZ y hy'.1
+      have sx := owner_port_spec G c x ox i hx'.2
+      have sy := owner_port_spec G c y oy i hy'.2
+      exact degreeTwo_low_neighbor_unique G (F c i) x y c hi2 ox.1 oy.1 hc
+        sx.2.1 sy.2.1 (adj_symm.mpr (adj_flip _ _)) ox.2.1 oy.2.1 hhigh
+    exact_mod_cast h
+  have hzRow3 : ∀ i ∈ D3, z i ≤ 2 := by
+    intro i hi
+    have hi3 : G.yDeg (F c i) = 3 := (Finset.mem_filter.mp hi).2
+    let N := exteriorNbrs G (F c i)
+    have hcN : c ∈ N := Finset.mem_filter.mpr ⟨hc,adj_symm.mpr (adj_flip _ _)⟩
+    have hN : N.card = 3 := by
+      change (G.Y.filter (Adj (F c i))).card = 3
+      rw [← G.yDeg_eq_adj,hi3]
+    have hsub : Z.filter (fun x => i ∈ exteriorDirs G x) ⊆ N.erase c := by
+      intro x hx
+      have hx' := Finset.mem_filter.mp hx
+      have ox := hZ x hx'.1
+      have sx := owner_port_spec G c x ox i hx'.2
+      apply Finset.mem_erase.mpr
+      refine ⟨?_,Finset.mem_filter.mpr ⟨ox.1,sx.2.1⟩⟩
+      intro heq
+      have hh := ox.2.1
+      rw [heq] at hh
+      omega
+    have h1 := Finset.card_le_card hsub
+    have h2 := Finset.card_erase_add_one hcN
+    change ((Z.filter (fun x => i ∈ exteriorDirs G x)).card : Int) ≤ 2
+    omega
+  have hUports : ∀ x ∈ U, D234.filter (fun i => i ∈ exteriorDirs G x) = exteriorDirs G x := by
+    intro x hx
+    ext i
+    simp only [Finset.mem_filter]
+    constructor
+    · exact And.right
+    · intro hi
+      have hspec := owner_port_spec G c x (hU x hx) i hi
+      have hiD : i ∈ D := Finset.mem_filter.mpr ⟨Finset.mem_univ _,hspec.1⟩
+      have hd : G.yDeg (F c i) = 2 ∨ G.yDeg (F c i) = 3 ∨ G.yDeg (F c i) = 4 := by
+        rcases (hu x hx).2 with h24 | h33
+        · have h := hspec.2.2
+          rw [h24] at h
+          simp at h
+          omega
+        · have h := hspec.2.2
+          rw [h33] at h
+          simp at h
+          omega
+      refine ⟨?_,hi⟩
+      rcases hd with h2 | h3 | h4
+      · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hiD,h2⟩))
+      · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hiD,h3⟩))
+      · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hiD,h4⟩)
+  have hBports : ∀ x ∈ B, D3.filter (fun i => i ∈ exteriorDirs G x) = exteriorDirs G x := by
+    intro x hx
+    ext i
+    simp only [Finset.mem_filter]
+    constructor
+    · exact And.right
+    · intro hi
+      have hs := owner_port_spec G c x (hB x hx) i hi
+      have hk := hs.2.2
+      rw [hb x hx] at hk
+      simp at hk
+      exact ⟨Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,hs.1⟩,hk⟩,hi⟩
+  have hZports : ∀ x ∈ Z, ∀ k : Nat,
+      (D.filter (fun i => G.yDeg (F c i) = k)).filter (fun i => i ∈ exteriorDirs G x) =
+        (exteriorDirs G x).filter (fun i => G.yDeg (F c i) = k) := by
+    intro x hx k
+    ext i
+    simp only [Finset.mem_filter]
+    constructor
+    · rintro ⟨⟨_,hk⟩,hi⟩
+      exact ⟨hi,hk⟩
+    · rintro ⟨hi,hk⟩
+      have hs := owner_port_spec G c x (hZ x hx) i hi
+      exact ⟨⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,hs.1⟩,hk⟩,hi⟩
+  have hUsum : (∑ i ∈ D234, u i) = 2*(U.card : Int) := by
+    calc
+      _ = ∑ x ∈ U, ((D234.filter (fun i => i ∈ exteriorDirs G x)).card : Int) :=
+        owner_port_mass_sum U D234 (exteriorDirs G)
+      _ = ∑ _x ∈ U, (2 : Int) := by
+        apply Finset.sum_congr rfl
+        intro x hx
+        rw [hUports x hx,exteriorDirs_card,(hU x hx).2.1]
+        rfl
+      _ = _ := by simp [nsmul_eq_mul,mul_comm]
+  have hBsum : (∑ i ∈ D3, b i) = 2*(B.card : Int) := by
+    calc
+      _ = ∑ x ∈ B, ((D3.filter (fun i => i ∈ exteriorDirs G x)).card : Int) :=
+        owner_port_mass_sum B D3 (exteriorDirs G)
+      _ = ∑ _x ∈ B, (2 : Int) := by
+        apply Finset.sum_congr rfl
+        intro x hx
+        rw [hBports x hx,exteriorDirs_card,(hB x hx).2.1]
+        rfl
+      _ = _ := by simp [nsmul_eq_mul,mul_comm]
+  have hZsum (k : Nat) (hk : k = 2 ∨ k = 3) :
+      (∑ i ∈ D.filter (fun i => G.yDeg (F c i) = k), z i) = (Z.card : Int) := by
+    calc
+      _ = ∑ x ∈ Z, (((D.filter (fun i => G.yDeg (F c i) = k)).filter
+        (fun i => i ∈ exteriorDirs G x)).card : Int) :=
+        owner_port_mass_sum Z _ (exteriorDirs G)
+      _ = ∑ _x ∈ Z, (1 : Int) := by
+        apply Finset.sum_congr rfl
+        intro x hx
+        rw [hZports x hx k,owner_port_count G c x (hZ x hx) k,hz x hx]
+        rcases hk with rfl | rfl <;> decide
+      _ = _ := by simp
+  have hZsum2 : (∑ i ∈ D2, z i) = (Z.card : Int) := hZsum 2 (Or.inl rfl)
+  have hZsum3 : (∑ i ∈ D3, z i) = (Z.card : Int) := hZsum 3 (Or.inr rfl)
+  have hsquare := owner_square_fibre_cap G c (U ∪ Z) ho
+  rw [Finset.card_union_of_disjoint hUZ] at hsquare
+  have hBUcard := Finset.card_le_card hBU
+  have hG1port : 2*(B.card : Int) ≤ (D3.card : Int) := by
+    rw [← hBsum]
+    calc
+      _ ≤ ∑ _i ∈ D3, (1 : Int) := by
+        apply Finset.sum_le_sum
+        intro i hi
+        exact le_trans (hbRow i) (huRow i)
+      _ = _ := by simp
+  have hG2port2 : (Z.card : Int) ≤ (D2.card : Int) := by
+    rw [← hZsum2]
+    calc
+      _ ≤ ∑ _i ∈ D2, (1 : Int) := Finset.sum_le_sum hzRow2
+      _ = _ := by simp
+  have hG2port3 : (Z.card : Int) ≤ 2*(D3.card : Int) := by
+    rw [← hZsum3]
+    calc
+      _ ≤ ∑ _i ∈ D3, (2 : Int) := Finset.sum_le_sum hzRow3
+      _ = _ := by simp [nsmul_eq_mul,mul_comm]
+  have hD2sub : D2 ⊆ D234 := by
+    intro i hi
+    exact Finset.mem_union_left _ (Finset.mem_union_left _ hi)
+  have hZsum234 : (∑ i ∈ D234, if i ∈ D2 then z i else 0) = (Z.card : Int) := by
+    rw [← Finset.sum_filter]
+    have hEq : D234.filter (fun i => i ∈ D2) = D2 := by
+      ext i
+      simp only [Finset.mem_filter]
+      exact ⟨And.right,fun hi => ⟨hD2sub hi,hi⟩⟩
+    rw [hEq,hZsum2]
+  have hG3port : 2*(U.card : Int)+(Z.card : Int) ≤ (D234.card : Int) := by
+    rw [← hUsum,← hZsum234,← Finset.sum_add_distrib]
+    calc
+      _ ≤ ∑ _i ∈ D234, (1 : Int) := by
+        apply Finset.sum_le_sum
+        intro i hi
+        by_cases h2 : i ∈ D2
+        · rw [if_pos h2]
+          by_cases hup : 0 < u i
+          · rw [hSepRow i hup]
+            have h := huRow i
+            omega
+          · have h := hzRow2 i h2
+            omega
+        · simp [h2,huRow i]
+      _ = _ := by simp
+  have hG4port : 4*(B.card : Int)+(Z.card : Int) ≤ 2*(D3.card : Int) := by
+    have hsum : (∑ i ∈ D3, (2*b i+z i)) = 4*(B.card : Int)+(Z.card : Int) := by
+      rw [Finset.sum_add_distrib,← Finset.mul_sum,hBsum,hZsum3]
+      ring
+    rw [← hsum]
+    calc
+      _ ≤ ∑ _i ∈ D3, (2 : Int) := by
+        apply Finset.sum_le_sum
+        intro i hi
+        have hbu := hbRow i
+        have hu := huRow i
+        by_cases hup : 0 < u i
+        · rw [hSepRow i hup]
+          omega
+        · have hz := hzRow3 i hi
+          omega
+      _ = _ := by simp [nsmul_eq_mul,mul_comm]
+  change (B.card : Int) ≤ min _ _ ∧ _ ≤ min _ _ ∧ _ ≤ min _ _ ∧ _ ≤ _
+  rw [← hD2,← hD3,← hD4]
+  omega
+
+#print axioms owner_port_spec
+#print axioms owner_port_count
+#print axioms owner_square_fibre_cap
+#print axioms owner_port_mass_sum
+#print axioms owner_local_pack
+
 end Snake240
