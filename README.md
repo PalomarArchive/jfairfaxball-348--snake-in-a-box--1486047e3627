@@ -59,3 +59,7 @@ S003 <=243 survived a fresh proof audit. [S004](research/S004_OPERATION_INDEPEND
 ## S008 research checkpoint (15 December 2026)
 
 [S008](research/S008_OPERATION_PORT_SATURATION.md) adds a high-high unowned-square charge, exact companion-pair capacity and dense/empty fibre capacity. Two exact separating models show that square counts and closure can coexist without enough companion pairs, and directed square types can coexist without closure. No <=240 proof; repository research bound 241, external 191–247, no kernel/external acceptance. [Verifier](research/verification/verify_s008.js); [next session](NEXT.md).
+
+## S009 frozen publication candidate (15 December 2026)
+
+[Operation Joint Face Closure](research/S009_OPERATION_JOINT_FACE_CLOSURE.md) establishes the repository candidate **s(9)<=240 edges** by shared-opposite owner separation, four-direction closure and an exact integer certificate (31454 profiles; 5940>440, margin 5500). Independently executed [JS](research/verification/verify_s009.js) and [Python](research/verification/verify_s009.py) checks. External record 191–247; no Lean kernel or external acceptance. Final dedicated reduction session completed; stop reductions and proceed to [publication handover](research/PUBLICATION_HANDOVER.md) and [S010](NEXT.md).

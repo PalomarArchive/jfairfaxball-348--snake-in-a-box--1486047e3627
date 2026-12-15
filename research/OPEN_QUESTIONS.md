@@ -22,3 +22,7 @@
 ## S008 priorities
 - Joint square-type/role signatures AND exact local closure capacities. The count-port witness fails companion capacity 16>15; the typed-square-only witness fails closure 87>2. No surviving joint witness or exact global exclusion yet. Seek exact dual on all profiles, including degree 9 and marked owner roles.
 - Couple dense-empty fibre inequality to projected E/H syndrome and endpoints; try proof-first 192-edge construction. Complete S005 formalization and prior-art review.
+
+## S009 superseding owner decision
+- Final dedicated reduction succeeded: freeze <=240 candidate, subject to independent verification. Earlier <=240 search tasks are closed; <=239 and lower-bound work are NOT authorized in this programme. Optional future research only with owner authorization.
+- Active tasks: independent geometric/arithmetic audit, Lean formalization, manuscript and reproducibility package, upstream/Hashimoto prior-art review. External record 191–247; no kernel or external acceptance. See PUBLICATION_HANDOVER.md and NEXT.md.
