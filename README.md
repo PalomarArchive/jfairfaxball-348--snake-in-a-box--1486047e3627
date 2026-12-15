@@ -43,3 +43,7 @@ External record remains 191–247. A self-contained paper derivation in [Operati
 ## S004 research checkpoint (15 December 2026)
 
 S003 <=243 survived a fresh proof audit. [S004](research/S004_OPERATION_INDEPENDENT_LOCK.md) now derives <=242 edges using an exact integer local-weight certificate, independently checked by [verification script](research/verification/verify_s004.py). External bounds remain 191–247. No Lean kernel run or external acceptance; full Hashimoto preprint unavailable. Next target is <=241; see [NEXT.md](NEXT.md).
+
+## S005 research checkpoint (15 December 2026)
+
+[S005](research/S005_OPERATION_RESIDUAL_CAPACITY.md) independently rechecks S004's arithmetic and establishes a new repository upper bound of 241 edges using a parity-separated local integer certificate. [Standalone verifier](research/verification/verify_s005.js) checks 122714 local profiles and positive dual margin 384611. Pending independent geometric review, Lean formalization and external acceptance; external bounds remain 191–247. Next target <=240; see [NEXT.md](NEXT.md).
