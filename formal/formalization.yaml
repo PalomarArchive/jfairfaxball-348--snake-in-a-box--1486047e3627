@@ -31,7 +31,7 @@ related_formalizations:
     relationship: builds-on
     note: "Vendored proof-side shell modules with upstream notice."
 status:
-  scope: "Partial: full local arithmetic universal_gap and first four pooled moments checked at S014 implementation pin; S015 arithmetic and generated-source match passed; S015 geometry failed in fifth moment and sum. S016 repairs staged plus endpoint parity, mark <=1 and nonisolated degree; new CI pending. Headline is statement-only; no complete Solution or Comparator result."
+  scope: "Partial: full local arithmetic universal_gap and first four pooled moments checked at S014 implementation pin; S015 arithmetic and generated-source match passed; S015 geometry failed in fifth moment and sum. S016 CI passed fifth moment and conditional summation, endpoint parity, mark <=1 and nonisolated degree. Actual sorted profile and remaining geometric inequalities unproved. Headline is statement-only; no complete Solution or Comparator result."
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: []
