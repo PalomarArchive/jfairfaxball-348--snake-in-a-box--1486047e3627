@@ -47,3 +47,7 @@ S003 <=243 survived a fresh proof audit. [S004](research/S004_OPERATION_INDEPEND
 ## S005 research checkpoint (15 December 2026)
 
 [S005](research/S005_OPERATION_RESIDUAL_CAPACITY.md) independently rechecks S004's arithmetic and establishes a new repository upper bound of 241 edges using a parity-separated local integer certificate. [Standalone verifier](research/verification/verify_s005.js) checks 122714 local profiles and positive dual margin 384611. Pending independent geometric review, Lean formalization and external acceptance; external bounds remain 191–247. Next target <=240; see [NEXT.md](NEXT.md).
+
+## S006 research checkpoint (15 December 2026)
+
+[S006](research/S006_OPERATION_OPPOSITE_PARITY.md) independently confirms S005 arithmetic and geometry (no flaw found) and compresses the certificate to 3369 final checks. Opposite-parity residual tightened to 488 (468 at distance >=5); both distance cases still have exact integer local aggregate models, not snakes. No <=240 proof. External record remains 191–247; no Lean kernel or external acceptance. See [NEXT.md](NEXT.md).

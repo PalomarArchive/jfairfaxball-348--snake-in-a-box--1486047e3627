@@ -20,3 +20,6 @@ See [S003](S003_OPERATION_PARITY_LOCK.md) for full proofs, source provenance and
 - S005 opposite-parity frontier at 242 vertices: necessary residual <=498, parity-specific moments and D=3 versus D>=5 split. No exclusion of 241 edges.
 
 - S005 close-out refinement: marked B opposite degree >=8 together with unmarked B opposite degree >=7 implies global D0=0. An adjacent second B would have a low opposite, and an opposite B would have degree >=7. Thus all B squares have unique ownership even at D=3; C alone remains in the opposite-parity matching correction. This supersedes earlier suggestions that duplicate B ownership might occur; S004 inequality remains valid. Residual upper limit 498 unchanged.
+
+- S006: S005 <=241 independently red-teamed, arithmetic 122714 scores and margin 384611 reproduced; compressed DP 3369 final checks; no flaw found, no kernel or external certification.
+- S006: unique ownership and marked degree-three companion t<=2 confirmed; A-to-marked-site degree injection; C<=2 (D=3) and even |H|>=14; residual <=488 (<=468 at D>=5), parity-specific residual identities. Two exact symmetric integer aggregate models survive; no <=240 theorem.

@@ -11,3 +11,7 @@
 3. Earlier fibre, construction and general-dimension questions remain open.
 
 - S005 close-out refinement: marked B opposite degree >=8 together with unmarked B opposite degree >=7 implies global D0=0. An adjacent second B would have a low opposite, and an opposite B would have degree >=7. Thus all B squares have unique ownership even at D=3; C alone remains in the opposite-parity matching correction. This supersedes earlier suggestions that duplicate B ownership might occur; S004 inequality remains valid. Residual upper limit 498 unchanged.
+
+## S006 superseding priorities
+- Exclude 241 edges by breaking the two exact integer profile models in verify_s006.js using joint square edge/face consistency, endpoint-site assignments and coordinate H/fibre constraints. Residual <=488 (D=3), <=468 (D>=5); C<=2, D0=0. No actual snake inferred.
+- Formalize and externally review <=241 only with owner authorization; Hashimoto full text unavailable. Fibre/192-edge construction remains open.
