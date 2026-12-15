@@ -5,6 +5,7 @@ public import Snake240Sum
 import Mathlib.Data.List.Sort
 import Mathlib.Algebra.BigOperators.Group.List.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 
 public section
 namespace Snake240
@@ -158,4 +159,133 @@ theorem squarePorts_flip (G : CubeSubgraph 9) (x : Fin 9 → Bool) (i : Fin 9) :
 #print axioms profile_map_sum
 #print axioms actual_edge_cancel
 #print axioms squarePorts_flip
+
+/- S018: actual directional incidence, independent of owner/transport cuts. -/
+local notation "F" => LeapsInBounds.Proofs.HypercubeShell.flip
+
+theorem count_indicator (K : List Nat) (k : Nat) :
+    count K k = (K.map (fun a => if a = k then (1 : Int) else 0)).sum := by
+  induction K with
+  | nil => rfl
+  | cons a K ih =>
+    unfold count at ih ⊢
+    by_cases h : a = k <;> simp [h, ← ih]
+
+theorem profile_count_card (G : CubeSubgraph 9) (x : Fin 9 → Bool) (k : Nat) :
+    count (actualProfile G x) k =
+      (((exteriorNbrs G x).filter (fun y => G.yDeg y = k)).card : Int) := by
+  classical
+  rw [count_indicator, profile_map_sum, Finset.sum_filter]
+  simp
+
+theorem profile_ks (G : CubeSubgraph 9) (x : Fin 9 → Bool) :
+    ks (actualProfile G x) = ∑ y ∈ exteriorNbrs G x, (G.yDeg y : Int) := by
+  unfold ks
+  exact profile_map_sum G x Int.ofNat
+
+@[expose] def exteriorDirs (G : CubeSubgraph 9) (x : Fin 9 → Bool) : Finset (Fin 9) :=
+  Finset.univ.filter (fun i => F x i ∈ G.Y)
+
+theorem exteriorDirs_card (G : CubeSubgraph 9) (x : Fin 9 → Bool) :
+    (exteriorDirs G x).card = G.yDeg x := rfl
+
+theorem profile_count_directional (G : CubeSubgraph 9) (x : Fin 9 → Bool) (k : Nat) :
+    count (actualProfile G x) k =
+      (((exteriorDirs G x).filter (fun i => G.yDeg (F x i) = k)).card : Int) := by
+  classical
+  rw [profile_count_card]
+  have hc : ((exteriorDirs G x).filter (fun i => G.yDeg (F x i) = k)).card =
+      ((exteriorNbrs G x).filter (fun y => G.yDeg y = k)).card := by
+    apply Finset.card_bij (fun i _ => F x i)
+    · intro i hi
+      simp only [exteriorDirs, Finset.mem_filter, Finset.mem_univ, true_and] at hi
+      simp only [exteriorNbrs, Finset.mem_filter]
+      exact ⟨⟨hi.1, adj_iff_exists_flip.mpr ⟨i, rfl⟩⟩, hi.2⟩
+    · intro i _ j _ h
+      exact flip_inj_coord h
+    · intro y hy
+      simp only [exteriorNbrs, Finset.mem_filter] at hy
+      obtain ⟨i, rfl⟩ := adj_iff_exists_flip.mp hy.1.2
+      exact ⟨i, by simpa [exteriorDirs] using And.intro hy.1.1 hy.2, rfl⟩
+  rw [hc]
+
+/-- The two endpoint direction sets, with the edge direction removed. -/
+theorem squarePorts_inter (G : CubeSubgraph 9) (x : Fin 9 → Bool) (i : Fin 9) :
+    squarePorts G x i =
+      (exteriorDirs G x).erase i ∩ (exteriorDirs G (F x i)).erase i := by
+  classical
+  ext j
+  simp [squarePorts, exteriorDirs, and_assoc, and_left_comm, and_comm]
+
+/-- Overlap of two subsets of the eight lateral directions gives both
+    elementary edge bounds. No path or profile assumptions are needed. -/
+theorem squarePorts_overlap (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (i : Fin 9) (hx : x ∈ G.Y) (hy : F x i ∈ G.Y) :
+    G.yDeg x + G.yDeg (F x i) ≤ 10 + (squarePorts G x i).card ∧
+    (squarePorts G x i).card + 1 ≤ G.yDeg x ∧
+    (squarePorts G x i).card + 1 ≤ G.yDeg (F x i) := by
+  classical
+  let A := (exteriorDirs G x).erase i
+  let B := (exteriorDirs G (F x i)).erase i
+  have hi : i ∈ exteriorDirs G x := by simpa [exteriorDirs] using hy
+  have hj : i ∈ exteriorDirs G (F x i) := by simpa [exteriorDirs, flip_self] using hx
+  have ha : A.card + 1 = G.yDeg x := by
+    dsimp [A]
+    rw [Finset.card_erase_of_mem hi, exteriorDirs_card]
+    have hp := Finset.card_pos.mpr ⟨i, hi⟩
+    rw [exteriorDirs_card] at hp
+    omega
+  have hb : B.card + 1 = G.yDeg (F x i) := by
+    dsimp [B]
+    rw [Finset.card_erase_of_mem hj, exteriorDirs_card]
+    have hp := Finset.card_pos.mpr ⟨i, hj⟩
+    rw [exteriorDirs_card] at hp
+    omega
+  have hu : (A ∪ B).card ≤ 8 := by
+    have hs : A ∪ B ⊆ (Finset.univ : Finset (Fin 9)).erase i := by
+      intro j h
+      simp only [A, B, Finset.mem_union, Finset.mem_erase, Finset.mem_univ, and_true] at h ⊢
+      exact h.elim And.left And.left
+    have hh := Finset.card_le_card hs
+    simpa using hh
+  have hu' := Finset.card_union_add_card_inter A B
+  have hla : (A ∩ B).card ≤ A.card := Finset.card_le_card Finset.inter_subset_left
+  have hlb : (A ∩ B).card ≤ B.card := Finset.card_le_card Finset.inter_subset_right
+  rw [squarePorts_inter]
+  change G.yDeg x + G.yDeg (F x i) ≤ 10 + (A ∩ B).card ∧
+    (A ∩ B).card + 1 ≤ G.yDeg x ∧ (A ∩ B).card + 1 ≤ G.yDeg (F x i)
+  omega
+
+/-- Every ordered empty pair is uniquely a first direction and a port. -/
+theorem squarePorts_sum (G : CubeSubgraph 9) (x : Fin 9 → Bool) :
+    (∑ i ∈ exteriorDirs G x, (squarePorts G x i).card) = 2 * squareCount G x := by
+  classical
+  rw [two_mul_squareCount, ← Finset.card_sigma]
+  apply Finset.card_bij (fun p _ => (p.1, p.2))
+  · intro p hp
+    simp only [Finset.mem_sigma, exteriorDirs, squarePorts, Finset.mem_filter,
+      Finset.mem_univ, true_and] at hp
+    simp only [emptyPairs, Finset.mem_filter, Finset.mem_univ, true_and]
+    exact ⟨hp.2.1.symm, hp.1, hp.2.2.1, hp.2.2.2⟩
+  · intro a _ b _ h
+    have h1 := congrArg Prod.fst h
+    have h2 := congrArg Prod.snd h
+    cases a
+    cases b
+    simp_all
+  · intro p hp
+    refine ⟨⟨p.1, p.2⟩, ?_, rfl⟩
+    simp only [emptyPairs, Finset.mem_filter, Finset.mem_univ, true_and] at hp
+    simp only [Finset.mem_sigma, exteriorDirs, squarePorts, Finset.mem_filter,
+      Finset.mem_univ, true_and]
+    exact ⟨hp.2.1, hp.1.symm, hp.2.2.1, hp.2.2.2⟩
+
+#print axioms count_indicator
+#print axioms profile_count_card
+#print axioms profile_ks
+#print axioms profile_count_directional
+#print axioms squarePorts_inter
+#print axioms squarePorts_overlap
+#print axioms squarePorts_sum
+
 end Snake240
