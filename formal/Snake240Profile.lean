@@ -1736,4 +1736,175 @@ theorem triple_family_five_cap {α : Type*} [DecidableEq α]
 #print axioms marked_degreeTwo_geometry
 #print axioms triple_family_five_cap
 
+/-- Membership in the actual sorted degree multiset is directional membership. -/
+theorem profile_mem_direction (G : CubeSubgraph 9) (x : Fin 9 → Bool) (k : Nat) :
+    k ∈ actualProfile G x ↔ ∃ i ∈ exteriorDirs G x, G.yDeg (F x i) = k := by
+  rw [profile_mem]
+  constructor
+  · rintro ⟨y,hy,hk⟩
+    have h := Finset.mem_filter.mp hy
+    obtain ⟨i,rfl⟩ := adj_iff_exists_flip.mp h.2
+    exact ⟨i,Finset.mem_filter.mpr ⟨Finset.mem_univ _,h.1⟩,hk⟩
+  · rintro ⟨i,hi,hk⟩
+    exact ⟨F x i,Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hi).2,adj_flip _ _⟩,hk⟩
+
+theorem profile_pair (G : CubeSubgraph 9) (hcard : G.S.card = 242)
+    (hsnake : G.isSnake = true) (x : Fin 9 → Bool) (hr : G.yDeg x = 2) :
+    ∃ a b : Nat, actualProfile G x = [a,b] ∧ a ≤ b := by
+  have hlen := profile_length G x
+  rw [hr] at hlen
+  have hs := profile_sorted G hcard hsnake x
+  cases hK : actualProfile G x with
+  | nil => simp [hK] at hlen
+  | cons a L =>
+    cases L with
+    | nil => simp [hK] at hlen
+    | cons b L =>
+      have h0 : L.length = 0 := by simp [hK] at hlen; omega
+      have hn : L = [] := List.length_eq_zero_iff.mp h0
+      subst L
+      rw [hK] at hs
+      change 1 ≤ a ∧ a ≤ 9 ∧ a ≤ b ∧ b ≤ 9 ∧ True at hs
+      exact ⟨a,b,rfl,hs.2.2.1⟩
+
+theorem unmarked_B_profile (G : CubeSubgraph 9) (hcard : G.S.card = 242)
+    (hsnake : G.isSnake = true) (x : Fin 9 → Bool)
+    (hx : x ∈ G.Y) (hr : G.yDeg x = 2) (he : G.eps1 x = 0)
+    (hq : G.rCount x = 1) (ht : squareCount G x = 1) :
+    actualProfile G x = [2,4] ∨ actualProfile G x = [3,3] := by
+  obtain ⟨i,j,hij,hD,hc,hhigh,hsum,hi,hj,hi',hj'⟩ :=
+    unmarked_B_geometry G hcard x hx hr he hq ht
+  obtain ⟨a,b,hK,hab⟩ := profile_pair G hcard hsnake x hr
+  have hbound : ∀ k ∈ actualProfile G x, 2 ≤ k ∧ k ≤ 4 := by
+    intro k hk
+    obtain ⟨v,hv,rfl⟩ := (profile_mem_direction G x k).mp hk
+    rw [hD] at hv
+    simp only [Finset.mem_insert,Finset.mem_singleton] at hv
+    rcases hv with rfl | rfl
+    · exact ⟨hi,hi'⟩
+    · exact ⟨hj,hj'⟩
+  have ha := hbound a (by rw [hK]; simp)
+  have hb := hbound b (by rw [hK]; simp)
+  have hks := directional_ks G x
+  rw [hD,hK] at hks
+  simp [ks,hij] at hks
+  have hsum' : a + b = 6 := by omega
+  have hcases : (a = 2 ∧ b = 4) ∨ (a = 3 ∧ b = 3) := by omega
+  rcases hcases with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
+  · exact Or.inl hK
+  · exact Or.inr hK
+
+theorem marked_B_profile (G : CubeSubgraph 9) (hcard : G.S.card = 242)
+    (hsnake : G.isSnake = true) (x : Fin 9 → Bool)
+    (hx : x ∈ G.Y) (hr : G.yDeg x = 2) (he : G.eps1 x = 1)
+    (hq : G.rCount x = 0) :
+    squareCount G x = 1 ∧ actualProfile G x = [2,3] := by
+  obtain ⟨i,j,hij,hD,hc,hhigh,ht,hsum,hi,hj⟩ :=
+    marked_degreeTwo_geometry G hcard x hx hr he hq
+  obtain ⟨a,b,hK,hab⟩ := profile_pair G hcard hsnake x hr
+  have hbound : ∀ k ∈ actualProfile G x, 2 ≤ k := by
+    intro k hk
+    obtain ⟨v,hv,rfl⟩ := (profile_mem_direction G x k).mp hk
+    rw [hD] at hv
+    simp only [Finset.mem_insert,Finset.mem_singleton] at hv
+    rcases hv with rfl | rfl <;> assumption
+  have ha := hbound a (by rw [hK]; simp)
+  have hb := hbound b (by rw [hK]; simp)
+  have hks := directional_ks G x
+  rw [hD,hK] at hks
+  simp [ks,hij] at hks
+  have hsum' : a + b = 5 := by omega
+  have ha' : a = 2 := by omega
+  have hb' : b = 3 := by omega
+  subst a
+  subst b
+  exact ⟨ht,hK⟩
+
+/-- Actual local admissibility, including the ordinary and special r=2
+    profile filters. No hypothesis of localOK is assumed. -/
+theorem actual_localOK (G : CubeSubgraph 9) (hcard : G.S.card = 242)
+    (hsnake : G.isSnake = true) (x : Fin 9 → Bool) (hx : x ∈ G.Y) :
+    localOK (G.yDeg x) (actualProfile G x) (G.eps1 x : Int)
+      (G.rCount x : Int) (squareCount G x : Int) = true := by
+  let r := G.yDeg x
+  let K := actualProfile G x
+  let e := (G.eps1 x : Int)
+  let q := (G.rCount x : Int)
+  let t := (squareCount G x : Int)
+  let h := (r : Int)-count K 1
+  change localOK r K e q t = true
+  have hleaf : ¬(r = 1 ∧ K = [1]) := by
+    rintro ⟨hr,hK⟩
+    have hm : 1 ∈ K := by rw [hK]; simp
+    obtain ⟨i,hi,hk⟩ := (profile_mem_direction G x 1).mp hm
+    exact no_adjacent_leaves G hcard x i hx (Finset.mem_filter.mp hi).2 hr hk
+  have ht : 0 ≤ t ∧ t ≤ choose2 h :=
+    ⟨by dsimp [t]; omega,actual_square_cap G x hx⟩
+  have hports : K.all (fun k => decide (lo r k ≤ hi h k)) = true := by
+    apply List.all_eq_true.mpr
+    intro k hk
+    obtain ⟨i,hi',rfl⟩ := (profile_mem_direction G x k).mp hk
+    have hh := actual_port_bounds G x i hx hi'
+    exact decide_eq_true (le_trans hh.1 hh.2)
+  have hsum : (K.map (lo r)).sum ≤ 2*t ∧
+      2*t ≤ (K.map (hi h)).sum := actual_port_sums G x hx
+  have hbal : 2*q = 2*(9-(r : Int))-e-(r : Int)*(10-(r : Int))+ks K-2*t :=
+    actual_directional_balance G x hx
+  have htrap : ¬(r = 2 ∧ e = 0 ∧ q = 0) := by
+    rintro ⟨hr,he,hq⟩
+    have he' : G.eps1 x = 0 := by exact_mod_cast he
+    have hq' : G.rCount x = 0 := by exact_mod_cast hq
+    have hh := degreeTwo_unmarked_q_pos G hcard x hx hr he'
+    omega
+  have hC : ¬(r = 2 ∧ e = 1 ∧ q = 0 ∧ t = 0) := by
+    rintro ⟨hr,he,hq,ht⟩
+    have he' : G.eps1 x = 1 := by exact_mod_cast he
+    have hq' : G.rCount x = 0 := by exact_mod_cast hq
+    have ht' : squareCount G x = 0 := by exact_mod_cast ht
+    have hh := (marked_B_profile G hcard hsnake x hx hr he' hq').1
+    omega
+  have hu : (r == 2 && e == 0 && q == 1 && t == 1) = true →
+      K = [2,4] ∨ K = [3,3] := by
+    intro hu'
+    simp only [Bool.and_eq_true,beq_iff_eq] at hu'
+    obtain ⟨⟨⟨hr,he⟩,hq⟩,ht⟩ := hu'
+    exact unmarked_B_profile G hcard hsnake x hx hr (by exact_mod_cast he)
+      (by exact_mod_cast hq) (by exact_mod_cast ht)
+  have hz : (r == 2 && e == 1 && q == 0 && t == 1) = true → K = [2,3] := by
+    intro hz'
+    simp only [Bool.and_eq_true,beq_iff_eq] at hz'
+    obtain ⟨⟨⟨hr,he⟩,hq⟩,_⟩ := hz'
+    exact (marked_B_profile G hcard hsnake x hx hr
+      (by exact_mod_cast he) (by exact_mod_cast hq)).2
+  have hleafB : (!(r == 1 && K == [1])) = true := by simp [hleaf]
+  have htrapB : (!(r == 2 && e == 0 && q == 0)) = true := by
+    simp only [Bool.not_eq_true',Bool.and_eq_false_iff,beq_eq_false_iff_ne]
+    tauto
+  have hCB : (!(r == 2 && e == 1 && q == 0 && t == 0)) = true := by
+    simp only [Bool.not_eq_true',Bool.and_eq_false_iff,beq_eq_false_iff_ne]
+    tauto
+  have huB : (!(r == 2 && e == 0 && q == 1 && t == 1) || K == [2,4] || K == [3,3]) = true := by
+    cases hU : (r == 2 && e == 0 && q == 1 && t == 1)
+    · simp
+    · rcases hu hU with hK | hK <;> simp [hK]
+  have hzB : (!(r == 2 && e == 1 && q == 0 && t == 1) || K == [2,3]) = true := by
+    cases hZ : (r == 2 && e == 1 && q == 0 && t == 1)
+    · simp
+    · simp [hz hZ]
+  unfold localOK
+  change (!(r == 1 && K == [1]) && decide (0 ≤ t ∧ t ≤ choose2 h) &&
+    K.all (fun k => decide (lo r k ≤ hi h k)) &&
+    decide ((K.map (lo r)).sum ≤ 2*t ∧ 2*t ≤ (K.map (hi h)).sum) &&
+    (2*q == 2*(9-(r : Int))-e-(r : Int)*(10-(r : Int))+ks K-2*t) &&
+    !(r == 2 && e == 0 && q == 0) &&
+    !(r == 2 && e == 1 && q == 0 && t == 0) &&
+    (!(r == 2 && e == 0 && q == 1 && t == 1) || K == [2,4] || K == [3,3]) &&
+    (!(r == 2 && e == 1 && q == 0 && t == 1) || K == [2,3])) = true
+  rw [hleafB,decide_eq_true ht,hports,decide_eq_true hsum,hbal,htrapB,hCB,huB,hzB]
+  simp
+
+#print axioms unmarked_B_profile
+#print axioms marked_B_profile
+#print axioms actual_localOK
+
 end Snake240
