@@ -1,0 +1,70 @@
+# DRAFT ONLY. Root licence and release status require owner approval.
+version: "v0.4"
+project:
+  name: "Snake in the nine-dimensional cube"
+  description: "In-progress formalization of the S009 240-edge upper-bound candidate."
+  authors: ["John Fairfax-Ball"]
+  license: null
+  responsible_maintainers: ["John Fairfax-Ball"]
+classification:
+  arxiv: ["math.CO"]
+  msc2020: ["05C38", "03B35"]
+sources:
+  - title: "S009 Operation Joint Face Closure"
+    type: original-proof
+    relationship: other
+    location: "https://github.com/jfairfaxball-348/snake-in-a-box/blob/a37d1a4d8ea82c0504073df1041f7e200c77c974/research/S009_OPERATION_JOINT_FACE_CLOSURE.md"
+    note: "Same substantive project; original candidate, review pending."
+  - title: "Hashimoto snake-in-the-box upper-bound work"
+    authors: ["Katsutoshi Hashimoto"]
+    id: "doi:10.5281/zenodo.24916160"
+    type: paper
+    relationship: background
+    license: "CC-BY-4.0"
+  - title: "Leaps in Bounds hypercube shell and F1 geometry"
+    type: formalization
+    relationship: background
+    location: "https://github.com/daniel-munro/leaps-in-bounds/tree/ebb66e3571adc454b22da5ad4ee391ac09704bf2"
+    license: "MIT"
+related_formalizations:
+  - id: "https://github.com/daniel-munro/leaps-in-bounds/tree/ebb66e3571adc454b22da5ad4ee391ac09704bf2"
+    relationship: builds-on
+    note: "Vendored proof-side shell modules with upstream notice."
+status:
+  scope: "Partial: arithmetic semantic bridges and pilot roots checked. Headline is statement-only; no complete Solution or Comparator result."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  methods:
+    - method: agent
+      models: ["OpenAI GPT-6.2"]
+      framework: "ChatGPT"
+      tool_setup: "GitHub-hosted CI, Lean 4.36.0, exact JS/Python/BigInt checkers"
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "not tracked"
+        hardware: "GitHub-hosted runners"
+      prompting_notes: "Owner-directed S014 proof formalization; AI-generated code and audits."
+  spend_usd: "not tracked"
+  notes: "Earlier model details not fully tracked; human authorship, metadata and review require owner confirmation."
+fidelity:
+  divergences: "Headline unchanged; missing end-to-end proof, no extra headline assumptions."
+review:
+  status: self-assessed
+  reviewers: []
+  notes: "AI-assisted internal verification only; no independent human or registry review."
+alignment:
+  namespace: Snake240
+  statements:
+    - source: "S009 headline"
+      lean: Snake240.snake_9_upper
+      module: Challenge
+      status: partial
+      note: "Statement only; designated Challenge placeholder."
+    - source: "S009 local inequality"
+      lean: Snake240.gap_of_root_batch
+      module: Snake240Arithmetic
+      status: proved
+      note: "Semantic bridge conditional on successful root and explicit local admissibility; not full theorem."
+acknowledgements: "Hashimoto; Leaps in Bounds contributors; Lean and Mathlib; OpenAI AI assistance."

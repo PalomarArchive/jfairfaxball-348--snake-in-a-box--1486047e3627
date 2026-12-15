@@ -1,0 +1,26 @@
+# A 240-edge upper-bound candidate for snakes in Q9 — working manuscript
+
+**Status:** S009 exact local certificate and paper argument; S014 arithmetic bridges and low-degree pilots kernel-checked. Full Lean geometry, all degree roots, official Comparator and independent review pending. This is not a certified publication.
+
+## Claim and proof architecture
+Let p: Fin(L+1) -> (Fin 9 -> Bool) be injective, with Hamming distance one exactly at consecutive indices. Claim L <= 240. Exclude 242-vertex prefixes; a longer path restricts to such a prefix. Let S be that prefix and T its complement. Use complement degree r, sorted neighbouring degrees K, endpoint marks e, q and t as in pinned S009. Derive pooled moments (270,734,16,240,172) for (1,r,e,q,M), M=(r-2)(r-3)-t. The new shell specialization targets the first four. For the fifth use the upstream square moment and the identity (r-2)(r-3)=m(m-1)-12m+42 for m=9-r; check conventions and coefficients against S009 before formalizing. The final value 172 is not yet Lean-verified.
+
+Establish the local balance 2q=2(9-r)-e-r(10-r)+sum K-2t; forest and mark constraints bound q and e. Establish the degree-two and complement ownership filters; prove G1–G5 via shared-opposite packing, and the five interval cuts via the square-port counts. The pure three-face transport, endpoint exceptions and four-direction overlap yield closure capacity at most 2. Prove each geometric implication and its translation to localOK, not simply assume a profile model.
+
+## Exact certificate
+The S009 local score gap is nonnegative for every admissible profile; the edge-weight term cancels by antisymmetry when summed over the complement graph. Global moment score is at least 5940, while closure score at most 220*2=440. Contradiction margin 5500. Three independent exact programs reproduce:
+| r | profiles | minimum gap |
+|---|---:|---:|
+|1|7|0|
+|2|67|0|
+|3|334|0|
+|4|978|0|
+|5|2229|620|
+|6|4370|1300|
+|7|7300|0|
+|8|8383|0|
+|9|7786|1795|
+Total 31454; ten negative unfiltered profiles are excluded by admissibility. No global snake enumeration. S014 proves membership and batch decomposition in Lean, not yet all finite roots and global linkage.
+
+## Provenance and reproducibility
+S009 pin a37d1a4d8ea82c0504073df1041f7e200c77c974; read original report/handover for exact definitions, geometric arguments, coefficients and five cuts. Credit Hashimoto (DOI 10.5281/zenodo.24916160) and Leaps in Bounds (pinned ebb66e3571adc454b22da5ad4ee391ac09704bf2) for prior shell and degree-two geometry. Distinguish S009 shared-opposite packing and triple/four-set closure relative to inspected work; novelty review remains open. Lean proof to be released only after end-to-end checks, owner licence decision and independent review. No external submission authorized.

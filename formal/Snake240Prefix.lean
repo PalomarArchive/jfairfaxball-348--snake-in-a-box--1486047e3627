@@ -22,7 +22,7 @@ theorem upper_of_no242
   have hinci : Function.Injective inc := by
     intro i j hij
     apply Fin.ext
-    exact congrArg Fin.val hij
+    exact congrArg (fun x : Fin (L+1) => x.val) hij
   apply h (p ∘ inc) (hinj.comp hinci)
   intro i j
   exact hadj (inc i) (inc j)

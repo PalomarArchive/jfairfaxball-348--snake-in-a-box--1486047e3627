@@ -73,3 +73,6 @@ S003 <=243 survived a fresh proof audit. [S004](research/S004_OPERATION_INDEPEND
 ## S012 final exploratory checkpoint (15 December 2026)
 
 [S012](research/S012_OPERATION_LEAF_LINKED_CLOSURE.md) excludes both S011 aggregates using new leaf-linked square-role and pure-target incidence constraints. Corrected expanded relaxation remains exactly feasible in both endpoint cases (46/40 profiles, denominators 488484/2237735). Independent [JS checker](research/verification/verify_s012.js) and [witness data](research/verification/s012_witnesses.json); a discovery-matrix high-high charge error was caught and discarded. No <=239 theorem. Owner stopping rule now applies: freeze S009 <=240 for independent formal audit and publication preparation, S005 <=241 fallback. No Lean/external acceptance, external record 191–247. [S013](NEXT.md) has no further reduction objective.
+
+## S014 kernel closure (15 December 2026)
+[Report](research/S014_OPERATION_KERNEL_CLOSURE.md): successful Lean arithmetic semantic bridges and pilots (degrees 1/2 and small degree 9), three exact checkers agree. Geometry cache works; prefix type error isolated and patched. Full theorem not yet kernel-verified; [working manuscript](research/MANUSCRIPT_240.md), [next](NEXT.md). No external submission.

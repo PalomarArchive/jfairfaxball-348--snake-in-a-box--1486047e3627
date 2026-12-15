@@ -36,3 +36,6 @@ Both endpoint cases feasible in exact strengthened local relaxation; old S010 wi
 ## S012 superseding owner decision — publication phase
 - Dedicated exploratory reduction concluded without <=239. Freeze S009 <=240 for dependency-minimal geometric audit, independent exact arithmetic, Lean formalization, reproducibility, prior art and manuscript. S005 <=241 fallback if S009 fails audit. No new reduction or construction objective without explicit owner authorization.
 - Research archive only: new leaf/square/target cuts exclude S011 witnesses; exact expanded local aggregates survive D>=4 and D2. Full role matching, marked transport, further Hashimoto bridges and fibre constraints remain unresolved, NOT active S013 tasks. No external contact or submission without approval. See NEXT.md and original PUBLICATION_HANDOVER.md.
+
+## S014 superseding formalization priorities
+Complete all degree roots and universal_gap; compile prefix and shell moments; prove all geometric profile/closure/cut obligations and sum linkage. Official Comparator and owner-approved root licence remain release gates. No new bound reduction. See S014 and NEXT.md.

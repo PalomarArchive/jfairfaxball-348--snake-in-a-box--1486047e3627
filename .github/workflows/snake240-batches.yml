@@ -1,0 +1,90 @@
+name: S014 full local arithmetic batches
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'research/verification/generate_s014_batches.py'
+      - 'research/verification/s014_batches/**'
+      - '.github/workflows/snake240-batches.yml'
+concurrency:
+  group: snake240-batches-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  batches:
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        degree: [3, 4, 5, 6, 7, 8, 9]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      D: ${{ matrix.degree }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate proof tree and pin Lean
+        shell: bash
+        run: |
+          mkdir -p logs
+          git rev-parse HEAD | tee logs/sha.log
+          python3 research/verification/generate_s014_batches.py --degree "$D" --output "formal/Snake240Degree$D.lean" | tee logs/generator.log
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat formal/lean-toolchain)" 2>&1 | tee logs/install.log
+      - name: Kernel verify degree root
+        shell: bash
+        run: |
+          cd formal
+          export LEAN_PATH="$PWD"
+          lean --version | tee ../logs/version.log
+          timeout 60s lean -o Snake240Arithmetic.olean Snake240Arithmetic.lean 2>&1 | tee ../logs/core.log
+          /usr/bin/time -v timeout 660s lean -o "Snake240Degree$D.olean" "Snake240Degree$D.lean" 2>&1 | tee ../logs/degree.log
+          if grep -E 'sorryAx|ofReduceBool|uses .sorry.' ../logs/{core,degree}.log; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: degree-${{ matrix.degree }}-logs
+          path: |
+            logs/
+            formal/Snake240Degree${{ matrix.degree }}.lean
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proof-degree-${{ matrix.degree }}
+          path: formal/Snake240Degree${{ matrix.degree }}.olean*
+  combine:
+    needs: batches
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: proof-degree-*
+          merge-multiple: true
+          path: formal
+      - name: Pin Lean
+        shell: bash
+        run: |
+          mkdir -p logs
+          git rev-parse HEAD | tee logs/sha.log
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat formal/lean-toolchain)" 2>&1 | tee logs/install.log
+      - name: Combine all roots
+        shell: bash
+        run: |
+          cp research/verification/s014_batches/Snake240AllDegrees.lean formal/
+          cd formal
+          export LEAN_PATH="$PWD"
+          timeout 60s lean -o Snake240Arithmetic.olean Snake240Arithmetic.lean 2>&1 | tee ../logs/core.log
+          timeout 120s lean -o Snake240Pilot.olean Snake240Pilot.lean 2>&1 | tee ../logs/pilot.log
+          timeout 120s lean Snake240AllDegrees.lean 2>&1 | tee ../logs/combine.log
+          if grep -E 'sorryAx|ofReduceBool|uses .sorry.' ../logs/{core,pilot,combine}.log; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: combined-arithmetic-logs
+          path: logs/
