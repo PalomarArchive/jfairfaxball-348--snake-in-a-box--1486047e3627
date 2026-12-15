@@ -1,0 +1,17 @@
+name = "Snake240"
+version = "0.1.0"
+defaultTargets = ["Snake240Arithmetic", "Snake240Prefix", "Challenge"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "Snake240Arithmetic"
+
+[[lean_lib]]
+name = "Snake240Prefix"
+
+[[lean_lib]]
+name = "Challenge"
