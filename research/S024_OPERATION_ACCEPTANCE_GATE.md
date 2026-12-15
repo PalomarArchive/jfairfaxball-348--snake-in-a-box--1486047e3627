@@ -17,3 +17,6 @@ One source commit 4456495bf6092115304f8c36b7d942a6a57548c3, only formal/Snake240
 - 49649149566 full certification 152916808343 in progress when inspected.
 - Do not cancel either with speculative pushes; documentation changes use [skip ci]. Both run at 4456495bf6092115304f8c36b7d942a6a57548c3. Local Lean/Lake unavailable; container cannot resolve github.com. Remote CI must establish acceptance; no claim of completed new results.
 - Require successful full Lake build, independent audit of headline axioms, official toolchain Comparator with bundled NanoDa and con-ron. Only propext, Classical.choice, Quot.sound. No extra axioms, sorry/admit/native_decide in Solution closure. Preserve S009 a37d1a4d8ea82c0504073df1041f7e200c77c974, S005 <=241 fallback and S014 e8843204be3409642b376b8562966514b4faca91. No further bound reduction, lower-bound construction, external submission/contact or owner licence decision.
+
+## Follow-up within S024
+Arithmetic 152916808381 completed SUCCESS; retrieved 25,189-character log, independent Python and JS exact checkers agree on 31,454 profiles and margin 5500. Geometry and full certification still active at last inspection. GitHub repository metadata reports visibility PRIVATE; exact SHA is immutable but not public. No visibility change or licence decision made. Public release requires owner-controlled decision after verification.
