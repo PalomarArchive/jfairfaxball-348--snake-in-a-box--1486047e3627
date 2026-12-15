@@ -638,13 +638,16 @@ theorem actual_port_bounds (G : CubeSubgraph 9) (x : Fin 9 → Bool)
   have hN := nonleafDirs_card G x hx
   have hk : 1 ≤ G.yDeg (F x i) := by omega
   constructor
-  · unfold lo
+  · change max 0 ((G.yDeg x : Int) + (G.yDeg (F x i) : Int)-10) ≤
+      ((squarePorts G x i).card : Int)
     omega
   · rw [← hN]
     by_cases h1 : G.yDeg (F x i) = 1
     · simp [hi, h1, squarePorts_leaf_zero G x i hx hmem h1]
     · have h2 := squarePorts_nonleaf_cap G x i hx hmem (by omega)
       simp only [hi, beq_iff_eq, h1, if_false]
+      change ((squarePorts G x i).card : Int) ≤
+        min (((nonleafDirs G x).card : Int)-1) ((G.yDeg (F x i) : Int)-1)
       omega
 
 /-- Mapped sums over all directions, for any degree-dependent integer weight. -/
@@ -775,7 +778,7 @@ theorem no_adjacent_leaves (G : CubeSubgraph 9) (hcard : G.S.card = 242)
         exact hb' (Finset.mem_image_of_mem _ hj)
       · exact hp (Finset.mem_image.mpr ⟨(j,k), Finset.mem_filter.mpr
           ⟨Finset.mem_univ _,hj,Finset.mem_erase.mpr ⟨hki,Finset.mem_univ _⟩,
-            hkj.symm,hk⟩,rfl⟩)
+            (fun h => hkj h.symm),hk⟩,rfl⟩)
   have hpair : ∀ v, B v ⊆ T → ∀ z ∈ P v, ∀ k : Fin 9,
       F z k ∈ G.S → F z k ∈ T := by
     intro v hb z hz k hk
@@ -805,6 +808,7 @@ theorem no_adjacent_leaves (G : CubeSubgraph 9) (hcard : G.S.card = 242)
   have hBc : ∀ v, (B v).card ≤ 8 := by
     intro v
     have h := Finset.card_image_le (s := I) (f := F v)
+    change (I.image (F v)).card ≤ 8
     omega
   have hPc : ∀ v, (P v).card ≤ 81 := by
     intro v
@@ -863,7 +867,7 @@ theorem active_direction_cap (p : Fin 242 → Fin 9 → Bool)
     intro a ha
     have h := (Finset.mem_filter.mp ha).2
     exact ⟨Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,h.2.1⟩,
-      ⟨a.2,h.1.symm,h.2.2.1,h.2.2.2⟩⟩,
+      ⟨a.2,(fun he => h.1 he.symm),h.2.2.1,h.2.2.2⟩⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,h.2.2.1⟩,
       ⟨a.1,h.1,h.2.1,by rw [flip_comm]; exact h.2.2.2⟩⟩⟩
   have hv_inj : Set.InjOn v D := by
@@ -1096,7 +1100,7 @@ theorem pure_base_laterals (G : CubeSubgraph 9) (x : Fin 9 → Bool)
     · have hmem : (j,i) ∈ Finset.univ.filter (fun p : Fin 9 × Fin 9 =>
         p.1 ≠ p.2 ∧ F x p.1 ∈ G.S ∧ F x p.2 ∈ G.S ∧
         F (F x p.1) p.2 ∈ G.S) :=
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _,hij.symm,hjS,hs,hiS⟩
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _,(fun h => hij h.symm),hjS,hs,hiS⟩
       have hpos := Finset.card_pos.mpr ⟨(j,i),hmem⟩
       change 0 < G.twoR x at hpos
       have htwo := G.two_mul_rCount x
@@ -1104,6 +1108,7 @@ theorem pure_base_laterals (G : CubeSubgraph 9) (x : Fin 9 → Bool)
   have hEq : D.filter (fun i => F (F x j) i ∈ G.Y) = D \ A := by
     ext i
     simp [A,snakeDirs,G.mem_Y]
+  change (D.filter (fun i => F (F x j) i ∈ G.Y)).card = 1
   rw [hEq, Finset.card_sdiff_of_subset hsub, hAc]
   change G.yDeg x - 2 = 1
   omega
