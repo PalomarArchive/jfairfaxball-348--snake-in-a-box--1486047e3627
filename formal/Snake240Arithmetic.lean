@@ -2,13 +2,13 @@ module
 
 public import Lean
 
-public section
+@[expose] public section
 
-/- S013: finite arithmetic component ONLY. No claim about geometry. -/
+/- S014: unchanged S013 formulae and finite enumeration; bounded proof bridges. No geometry claim. -/
 namespace Snake240
 
-set_option maxRecDepth 100000
-set_option maxHeartbeats 0
+set_option maxRecDepth 10000
+set_option maxHeartbeats 2000000
 
 def choose2 (n : Int) : Int := n * (n-1) / 2
 def multisets : Nat → Nat → List (List Nat)
@@ -103,29 +103,109 @@ def result (r : Nat) (expected : Nat) (minimum : Int) : Bool :=
   let xs := rows r
   xs.length == expected && xs.all (fun g => decide (minimum ≤ g)) && xs.contains minimum
 
--- Separate closed finite computations; no native_decide or added axioms.
-theorem degree1 : result 1 7 0 = true := by decide +kernel
-theorem degree2 : result 2 67 0 = true := by decide +kernel
-theorem degree3 : result 3 334 0 = true := by decide +kernel
-theorem degree4 : result 4 978 0 = true := by decide +kernel
-theorem degree5 : result 5 2229 620 = true := by decide +kernel
-theorem degree6 : result 6 4370 1300 = true := by decide +kernel
-theorem degree7 : result 7 7300 0 = true := by decide +kernel
-theorem degree8 : result 8 8383 0 = true := by decide +kernel
-theorem degree9 : result 9 7786 1795 = true := by decide +kernel
+
+/-- The recursively sorted list predicate used at the geometry interface. -/
+def SortedFrom : Nat → List Nat → Prop
+  | _, [] => True
+  | low, k :: ks => low ≤ k ∧ k ≤ 9 ∧ SortedFrom k ks
+
+theorem multisets_complete (low : Nat) (K : List Nat)
+    (h : SortedFrom low K) : K ∈ multisets K.length low := by
+  induction K generalizing low with
+  | nil => simp [multisets]
+  | cons k ks ih =>
+    change low ≤ k ∧ k ≤ 9 ∧ SortedFrom k ks at h
+    rcases h with ⟨hl, h9, hs⟩
+    simp only [List.length_cons, multisets]
+    apply List.mem_flatMap.mpr
+    refine ⟨k-low, List.mem_range.mpr (by omega), ?_⟩
+    have hk : low + (k-low) = k := by omega
+    rw [hk]
+    exact List.mem_map.mpr ⟨ks, ih k hs, rfl⟩
+
+/-- Split the computation by an already selected sorted prefix. -/
+def batchOK (r : Nat) (prefix : List Nat) (remaining low : Nat) : Bool :=
+  (multisets remaining low).all (fun K =>
+    (checks r (prefix ++ K)).all (fun g => decide (0 ≤ g)))
+
+theorem batchStep (r : Nat) (prefix : List Nat) (remaining low : Nat)
+    (h : ∀ i ∈ List.range (10-low),
+      batchOK r (prefix ++ [low+i]) remaining (low+i) = true) :
+    batchOK r prefix (remaining+1) low = true := by
+  unfold batchOK
+  apply List.all_eq_true.mpr
+  intro K hK
+  rw [multisets] at hK
+  obtain ⟨i, hi, hm⟩ := List.mem_flatMap.mp hK
+  obtain ⟨ks, hks, hEq⟩ := List.mem_map.mp hm
+  subst K
+  have hb := h i hi
+  unfold batchOK at hb
+  have hval := List.all_eq_true.mp hb ks hks
+  simpa only [List.append_assoc, List.singleton_append] using hval
+
+/-- The enumeration includes every admissible integer tuple once its q
+    is represented as a Nat and its sorted multiset is supplied. -/
+theorem gap_mem_checks (r : Nat) (K : List Nat) (e t : Int) (qn : Nat)
+    (he : e = 0 ∨ e = 1)
+    (hq : qn < 9-r+(if r == 9 then 1 else 0))
+    (hOK : localOK r K e (Int.ofNat qn) t = true)
+    (ht : 2*t = 2*(9-Int.ofNat r)-e-Int.ofNat r*(10-Int.ofNat r)
+        +ks K-2*Int.ofNat qn) :
+    gap r K e (Int.ofNat qn) t ∈ checks r K := by
+  unfold checks
+  apply List.mem_flatMap.mpr
+  refine ⟨e, ?_, ?_⟩
+  · rcases he with rfl | rfl <;> simp
+  · apply List.mem_filterMap.mpr
+    refine ⟨qn, List.mem_range.mpr hq, ?_⟩
+    have hdiv : (2*(9-Int.ofNat r)-e-Int.ofNat r*(10-Int.ofNat r)
+        +ks K-2*Int.ofNat qn)/2 = t := by omega
+    have hmod : (2*(9-Int.ofNat r)-e-Int.ofNat r*(10-Int.ofNat r)
+        +ks K-2*Int.ofNat qn)%2 = 0 := by omega
+    simp [hdiv, hmod, hOK]
+
+/-- Semantic bridge: a successful root batch proves the local inequality
+    for every sorted admissible profile, not just the Boolean result. -/
+theorem gap_of_root_batch (r : Nat) (K : List Nat) (e t : Int) (qn : Nat)
+    (hb : batchOK r [] r 1 = true)
+    (hlen : K.length = r) (hs : SortedFrom 1 K)
+    (he : e = 0 ∨ e = 1)
+    (hq : qn < 9-r+(if r == 9 then 1 else 0))
+    (hOK : localOK r K e (Int.ofNat qn) t = true)
+    (ht : 2*t = 2*(9-Int.ofNat r)-e-Int.ofNat r*(10-Int.ofNat r)
+        +ks K-2*Int.ofNat qn) :
+    0 ≤ gap r K e (Int.ofNat qn) t := by
+  have hk := multisets_complete 1 K hs
+  rw [hlen] at hk
+  unfold batchOK at hb
+  have ha := List.all_eq_true.mp hb K hk
+  simp only [List.nil_append] at ha
+  exact of_decide_eq_true (List.all_eq_true.mp ha _
+    (gap_mem_checks r K e t qn he hq hOK ht))
+
+theorem edge_antisymmetric (r k : Nat) : edge r k + edge k r = 0 := by
+  by_cases h : r < k
+  · have hn : ¬ k < r := by omega
+    have hl : r ≤ k := by omega
+    simp [edge, h, hn, min_eq_left hl, min_eq_right hl,
+      max_eq_left hl, max_eq_right hl]
+  · by_cases h' : k < r
+    · have hl : k ≤ r := by omega
+      simp [edge, h, h', min_eq_left hl, min_eq_right hl,
+        max_eq_left hl, max_eq_right hl]
+    · have he : r = k := by omega
+      subst k
+      simp [edge]
 
 theorem globalContradiction (closure score : Int)
     (hClosure : closure ≤ 2) (hScore : 5940 ≤ score)
     (hCertificate : score ≤ 220*closure) : False := by omega
 
-#print axioms degree1
-#print axioms degree2
-#print axioms degree3
-#print axioms degree4
-#print axioms degree5
-#print axioms degree6
-#print axioms degree7
-#print axioms degree8
-#print axioms degree9
+#print axioms multisets_complete
+#print axioms batchStep
+#print axioms gap_mem_checks
+#print axioms gap_of_root_batch
+#print axioms edge_antisymmetric
 #print axioms globalContradiction
 end Snake240

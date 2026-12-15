@@ -1,6 +1,6 @@
 name = "Snake240"
 version = "0.1.0"
-defaultTargets = ["Snake240Arithmetic", "Snake240Prefix", "Challenge"]
+defaultTargets = ["Snake240Arithmetic", "Snake240Pilot", "Snake240Prefix", "Challenge"]
 
 [[require]]
 name = "mathlib"
@@ -15,3 +15,6 @@ name = "Snake240Prefix"
 
 [[lean_lib]]
 name = "Challenge"
+
+[[lean_lib]]
+name = "Snake240Pilot"
