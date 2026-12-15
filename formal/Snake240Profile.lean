@@ -303,7 +303,8 @@ theorem directional_partition (G : CubeSubgraph 9) (x : Fin 9 → Bool) :
     snakeDirs G x ∪ exteriorDirs G x = Finset.univ := by
   classical
   constructor
-  · rw [Finset.disjoint_filter]
+  · unfold snakeDirs exteriorDirs
+    rw [Finset.disjoint_filter]
     intro i _ hs hy
     exact (G.mem_Y.mp hy) hs
   · ext i
@@ -543,12 +544,13 @@ theorem actual_directional_balance (G : CubeSubgraph 9) (x : Fin 9 → Bool)
       _ = _ := by
         simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib,
           Finset.sum_const, nsmul_eq_mul]
-        change (D.card : Int) * (10 - (G.yDeg x : Int)) -
+        change (D.card : Int) * 10 - (D.card : Int) * (G.yDeg x : Int) -
           (∑ i ∈ exteriorDirs G x, (G.yDeg (F x i) : Int)) +
           (∑ i ∈ exteriorDirs G x, ((squarePorts G x i).card : Int)) = _
         have ht : (∑ i ∈ exteriorDirs G x, ((squarePorts G x i).card : Int)) =
             2 * (squareCount G x : Int) := by exact_mod_cast squarePorts_sum G x
         rw [show D.card = G.yDeg x from exteriorDirs_card G x, ← directional_ks, ht]
+        ring
   change (∑ i ∈ exteriorDirs G x, ((mixedPorts G x i).card : Int)) = _ at hm
   rw [hm] at hsplit
   have hdeg := G.sDeg_add_yDeg x
