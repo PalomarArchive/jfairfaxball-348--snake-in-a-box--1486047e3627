@@ -2950,4 +2950,37 @@ theorem owner_local_pack (G : CubeSubgraph 9) (c : Fin 9 → Bool)
 #print axioms owner_port_mass_sum
 #print axioms owner_local_pack
 
+/-- A back port cannot participate in a three-S square at the target:
+    the two other source directions give exterior corners, and every
+    outside-direction diagonal hit forces the other target port exterior. -/
+theorem pure_back_direction_inactive (G : CubeSubgraph 9) (hcard : G.S.card = 242)
+    (x : Fin 9 → Bool) (hx : x ∈ G.Y) (hr : G.yDeg x = 3)
+    (he : G.eps1 x = 0) (hq : G.rCount x = 0) (ht : squareCount G x = 0)
+    (a b c : Fin 9) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
+    (hD : exteriorDirs G x = {a,b,c}) :
+    a ∉ activeDirs G (F (F (F x a) b) c) := by
+  intro ha
+  obtain ⟨j,hja,hjS,hit⟩ := (Finset.mem_filter.mp ha).2
+  have hback : F (F (F (F x a) b) c) a = F (F x b) c := by
+    rw [flip_comm (F (F x a) b) c a,flip_comm (F x a) b a,flip_self]
+  rw [hback] at hit
+  have hbY : F x b ∈ G.Y := by
+    have hm : b ∈ exteriorDirs G x := by rw [hD]; simp
+    exact (Finset.mem_filter.mp hm).2
+  have hcY : F x c ∈ G.Y := by
+    have hm : c ∈ exteriorDirs G x := by rw [hD]; simp
+    exact (Finset.mem_filter.mp hm).2
+  by_cases hjb : j = b
+  · subst j
+    rw [flip_comm (F x b) c b,flip_self] at hit
+    exact G.mem_Y.mp hcY hit
+  by_cases hjc : j = c
+  · subst j
+    rw [flip_self] at hit
+    exact G.mem_Y.mp hbY hit
+  exact G.mem_Y.mp (pure_diagonal_hit_forces_exterior G hcard x hx hr he hq ht
+    a b c j hab hac hbc hja hjb hjc hD hit) hjS
+
+#print axioms pure_back_direction_inactive
+
 end Snake240
