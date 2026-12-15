@@ -2151,7 +2151,7 @@ theorem B_degreeTwo_companion (G : CubeSubgraph 9) (hcard : G.S.card = 242)
     exact hcommon b a hab.symm hbY haY hi2 (by rw [flip_comm]; exact hz)
       (by rw [flip_comm]; exact hhigh)
 
-set_option maxHeartbeats 2000000 in
+set_option maxHeartbeats 8000000 in
 theorem actualG5_sum (G : CubeSubgraph 9) (hcard : G.S.card = 242) :
     (∑ x ∈ G.Y, actualG5 G x) ≤ 0 := by
   classical
@@ -2215,14 +2215,22 @@ theorem actualG5_sum (G : CubeSubgraph 9) (hcard : G.S.card = 242) :
           (if Q x then (1 : Int) else 0) := by
       simp [Q,flag,Bool.and_eq_true,beq_iff_eq,and_assoc]
     have hP : P x ↔ (U ∨ Z) ∧ 0 < count (actualProfile G x) 2 := by
-      dsimp [P,U,Z]
-      tauto
+      constructor
+      · rintro ⟨hr,ht,hcases,hn⟩
+        rcases hcases with ⟨he,hq⟩ | ⟨he,hq⟩
+        · exact ⟨Or.inl ⟨hr,he,hq,ht⟩,hn⟩
+        · exact ⟨Or.inr ⟨hr,he,hq,ht⟩,hn⟩
+      · rintro ⟨hu | hz,hn⟩
+        · exact ⟨hu.1,hu.2.2.2,Or.inl ⟨hu.2.1,hu.2.2.1⟩,hn⟩
+        · exact ⟨hz.1,hz.2.2.2,Or.inr ⟨hz.2.1,hz.2.2.1⟩,hn⟩
     have hdis : ¬(U ∧ Z) := by
       intro hh
       dsimp [U,Z] at hh
       omega
-    unfold actualG5
-    dsimp only
+    change (actualU G x + actualZ G x) * flag (decide (count (actualProfile G x) 2 > 0)) -
+      flag (G.yDeg x == 2 && (squareCount G x : Int) == 1 &&
+        decide (count (actualProfile G x) 2 > 0) &&
+        (actualProfile G x).any (fun k => decide (k ≥ 7))) = _
     rw [hU,hZ,hQ,hP]
     by_cases hu : U
     · have hz : ¬Z := fun hz => hdis ⟨hu,hz⟩
