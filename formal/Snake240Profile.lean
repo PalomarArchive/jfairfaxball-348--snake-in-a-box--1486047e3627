@@ -824,4 +824,296 @@ theorem no_adjacent_leaves (G : CubeSubgraph 9) (hcard : G.S.card = 242)
 
 #print axioms no_adjacent_leaves
 
+/- S020 independent block: path index geometry, degree-two owners, closure. -/
+
+/-- Active S directions in the three-S square graph. -/
+@[expose] def activeDirs (G : CubeSubgraph 9) (x : Fin 9 → Bool) : Finset (Fin 9) :=
+  (snakeDirs G x).filter (fun i => ∃ j : Fin 9, j ≠ i ∧
+    F x j ∈ G.S ∧ F (F x i) j ∈ G.S)
+
+theorem activeDirs_subset (G : CubeSubgraph 9) (x : Fin 9 → Bool) :
+    activeDirs G x ⊆ snakeDirs G x := Finset.filter_subset _ _
+
+/-- Each ordered three-S square maps to its larger path index and orientation.
+    The minimum active index is never an image. No abstract forest axiom. -/
+theorem active_direction_cap (p : Fin 242 → Fin 9 → Bool)
+    (hp : IsSnake (L := 241) p) (x : Fin 9 → Bool) :
+    let G := CubeSubgraph.ofSnake hp (by decide)
+    0 < G.rCount x → G.rCount x + 1 ≤ (activeDirs G x).card := by
+  classical
+  let G := CubeSubgraph.ofSnake hp (by decide)
+  change 0 < G.rCount x → G.rCount x + 1 ≤ (activeDirs G x).card
+  intro hq
+  let index (v : Fin 9 → Bool) : Fin 242 :=
+    if h : ∃ a : Fin 242, p a = v then Classical.choose h else 0
+  have hindex : ∀ v ∈ G.S, p (index v) = v := by
+    intro v hv
+    rw [CubeSubgraph.ofSnake_S hp (by decide)] at hv
+    obtain ⟨a,_,ha⟩ := Finset.mem_image.mp hv
+    have he : ∃ a : Fin 242, p a = v := ⟨a,ha⟩
+    simp only [index, dif_pos he]
+    exact Classical.choose_spec he
+  let v (i : Fin 9) : Nat := (index (F x i)).val
+  let A := Finset.univ.filter (fun a : Fin 9 × Fin 9 =>
+    a.1 ≠ a.2 ∧ F x a.1 ∈ G.S ∧ F x a.2 ∈ G.S ∧ F (F x a.1) a.2 ∈ G.S)
+  let D := activeDirs G x
+  have htwo := G.two_mul_rCount x
+  change 2 * G.rCount x = A.card at htwo
+  have hends : ∀ a ∈ A, a.1 ∈ D ∧ a.2 ∈ D := by
+    intro a ha
+    have h := (Finset.mem_filter.mp ha).2
+    exact ⟨Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,h.2.1⟩,
+      ⟨a.2,h.1.symm,h.2.2.1,h.2.2.2⟩⟩,
+      Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,h.2.2.1⟩,
+      ⟨a.1,h.1,h.2.1,by rw [flip_comm]; exact h.2.2.2⟩⟩⟩
+  have hv_inj : Set.InjOn v D := by
+    intro a ha b hb h
+    have haS := (Finset.mem_filter.mp (Finset.mem_filter.mp ha).1).2
+    have hbS := (Finset.mem_filter.mp (Finset.mem_filter.mp hb).1).2
+    have he : index (F x a) = index (F x b) := Fin.ext h
+    apply flip_inj_coord
+    rw [← hindex _ haS, ← hindex _ hbS, he]
+  have hgap : ∀ a ∈ A, v a.1 + 2 = v a.2 ∨ v a.2 + 2 = v a.1 := by
+    intro a ha
+    have h := (Finset.mem_filter.mp ha).2
+    let c := index (F (F x a.1) a.2)
+    have h1 : Adj (p (index (F x a.1))) (p c) := by
+      rw [hindex _ h.2.1, show p c = F (F x a.1) a.2 from hindex _ h.2.2.2]
+      exact adj_flip _ _
+    have h2 : Adj (p (index (F x a.2))) (p c) := by
+      rw [hindex _ h.2.2.1, show p c = F (F x a.1) a.2 from hindex _ h.2.2.2,
+        flip_comm x a.1 a.2]
+      exact adj_flip _ _
+    have h1' := (hp.2 _ _).mp h1
+    have h2' := (hp.2 _ _).mp h2
+    have hn : v a.1 ≠ v a.2 := fun he =>
+      h.1 (hv_inj (hends a ha).1 (hends a ha).2 he)
+    change (v a.1 + 1 = c.val ∨ c.val + 1 = v a.1) at h1'
+    change (v a.2 + 1 = c.val ∨ c.val + 1 = v a.2) at h2'
+    omega
+  let I := D.image v
+  obtain ⟨a,ha⟩ := Finset.card_pos.mp (show 0 < A.card by omega)
+  have hI : I.Nonempty := ⟨v a.1,Finset.mem_image_of_mem _ (hends a ha).1⟩
+  let m := I.min' hI
+  let f (a : Fin 9 × Fin 9) : Nat × Bool :=
+    if v a.1 < v a.2 then (v a.2,true) else (v a.1,false)
+  have hmap : A.image f ⊆ (I.erase m) ×ˢ (Finset.univ : Finset Bool) := by
+    intro z hz
+    obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp hz
+    have h1 : v a.1 ∈ I := Finset.mem_image_of_mem _ (hends a ha).1
+    have h2 : v a.2 ∈ I := Finset.mem_image_of_mem _ (hends a ha).2
+    have hm1 : m ≤ v a.1 := Finset.min'_le I _ h1
+    have hm2 : m ≤ v a.2 := Finset.min'_le I _ h2
+    have hg := hgap a ha
+    by_cases h : v a.1 < v a.2
+    · simp only [f,h,if_true,Finset.mem_product,Finset.mem_erase,Finset.mem_univ,and_true]
+      exact ⟨by omega,h2⟩
+    · simp only [f,h,if_false,Finset.mem_product,Finset.mem_erase,Finset.mem_univ,and_true]
+      exact ⟨by omega,h1⟩
+  have hf : Set.InjOn f A := by
+    intro a ha b hb he
+    have hga := hgap a ha
+    have hgb := hgap b hb
+    have hab : v a.1 = v b.1 ∧ v a.2 = v b.2 := by
+      by_cases h1 : v a.1 < v a.2 <;> by_cases h2 : v b.1 < v b.2 <;>
+        simp [f,h1,h2] at he <;> omega
+    exact Prod.ext (hv_inj (hends a ha).1 (hends b hb).1 hab.1)
+      (hv_inj (hends a ha).2 (hends b hb).2 hab.2)
+  have hc := Finset.card_le_card hmap
+  rw [Finset.card_image_of_injOn hf, Finset.card_product] at hc
+  simp at hc
+  have hm := Finset.card_erase_add_one (Finset.min'_mem I hI)
+  change (I.erase m).card + 1 = I.card at hm
+  have hIc : I.card ≤ D.card := Finset.card_image_le
+  omega
+
+theorem actual_q_range (p : Fin 242 → Fin 9 → Bool)
+    (hp : IsSnake (L := 241) p) (x : Fin 9 → Bool) :
+    let G := CubeSubgraph.ofSnake hp (by decide)
+    G.rCount x < 9-G.yDeg x+(if G.yDeg x == 9 then 1 else 0) := by
+  let G := CubeSubgraph.ofSnake hp (by decide)
+  change G.rCount x < 9-G.yDeg x+(if G.yDeg x == 9 then 1 else 0)
+  have hd := G.sDeg_add_yDeg x
+  have hcap : 0 < G.rCount x → G.rCount x+1 ≤ G.sDeg x := by
+    intro h
+    have h1 := active_direction_cap p hp x h
+    change G.rCount x+1 ≤ (activeDirs G x).card at h1
+    have h2 := Finset.card_le_card (activeDirs_subset G x)
+    rw [snakeDirs_card] at h2
+    omega
+  by_cases h : G.yDeg x = 9
+  · simp [h]
+    by_contra hn
+    have hh := hcap (by omega)
+    omega
+  · simp [h]
+    by_cases hq : G.rCount x = 0
+    · omega
+    · have hh := hcap (by omega)
+      omega
+
+/-- Reuse the upstream MIT closed-component argument, specialized to Q9. -/
+theorem degreeTwo_unmarked_q_pos (G : CubeSubgraph 9) (hcard : G.S.card = 242)
+    (x : Fin 9 → Bool) (hx : x ∈ G.Y) (hr : G.yDeg x = 2)
+    (he : G.eps1 x = 0) : 1 ≤ G.rCount x := by
+  have hd := G.sDeg_add_yDeg x
+  have hxm : x ∈ G.Ym (9-2) :=
+    Finset.mem_filter.mpr ⟨hx,by omega⟩
+  have h := G.yn2_twoR_pos (by decide : 5 ≤ 9) (by omega) hxm he
+  have ht := G.two_mul_rCount x
+  omega
+
+theorem degreeTwo_dirs_eq (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (hr : G.yDeg x = 2) (a b : Fin 9) (hab : a ≠ b)
+    (ha : F x a ∈ G.Y) (hb : F x b ∈ G.Y) :
+    exteriorDirs G x = {a,b} := by
+  have hs : ({a,b} : Finset (Fin 9)) ⊆ exteriorDirs G x := by
+    intro i hi
+    simp only [Finset.mem_insert,Finset.mem_singleton] at hi
+    rcases hi with rfl | rfl
+    · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,ha⟩
+    · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,hb⟩
+  exact (Finset.eq_of_subset_of_card_le hs (by rw [exteriorDirs_card,hr,Finset.card_pair hab])).symm
+
+theorem degreeTwo_corner_square (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (hr : G.yDeg x = 2) (a b : Fin 9) (hab : a ≠ b)
+    (ha : F x a ∈ G.Y) (hb : F x b ∈ G.Y) :
+    0 < squareCount G x ↔ F (F x a) b ∈ G.Y := by
+  have hD := degreeTwo_dirs_eq G x hr a b hab ha hb
+  have hmem : ∀ i, F x i ∈ G.Y → i = a ∨ i = b := by
+    intro i hi
+    have hh : i ∈ exteriorDirs G x := Finset.mem_filter.mpr ⟨Finset.mem_univ _,hi⟩
+    rw [hD] at hh
+    simpa using hh
+  have ht := two_mul_squareCount G x
+  constructor
+  · intro ht'
+    obtain ⟨ij,hij⟩ := Finset.card_pos.mp (show 0 < (emptyPairs G x).card by omega)
+    have hp := (Finset.mem_filter.mp hij).2
+    rcases hmem _ hp.2.1 with h1 | h1 <;>
+      rcases hmem _ hp.2.2.1 with h2 | h2
+    · exact (hp.1 (h1.trans h2.symm)).elim
+    · simpa [h1,h2] using hp.2.2.2
+    · simpa [h1,h2,flip_comm] using hp.2.2.2
+    · exact (hp.1 (h1.trans h2.symm)).elim
+  · intro hc
+    have hh : (a,b) ∈ emptyPairs G x :=
+      Finset.mem_filter.mpr ⟨Finset.mem_univ _,hab,ha,hb,hc⟩
+    have h := Finset.card_pos.mpr ⟨(a,b),hh⟩
+    omega
+
+/-- Every unmarked degree-two A site maps into the upstream endpoint-owner set. -/
+theorem actual_A_card (G : CubeSubgraph 9) (hcard : G.S.card = 242)
+    (hsnake : G.isSnake = true) :
+    (G.Y.filter (fun x => G.yDeg x = 2 ∧ G.eps1 x = 0 ∧
+      G.rCount x = 1 ∧ squareCount G x = 0)).card ≤ 2 := by
+  classical
+  let A := G.Y.filter (fun x => G.yDeg x = 2 ∧ G.eps1 x = 0 ∧
+      G.rCount x = 1 ∧ squareCount G x = 0)
+  let E := (G.Ym (9-2)).filter (fun x =>
+    G.eps1 x = 0 ∧ G.twoR x = 2 ∧ G.yn2Corner (by decide) x ∈ G.E0)
+  have hs : A ⊆ E := by
+    intro x hx
+    have h := Finset.mem_filter.mp hx
+    have hd := G.sDeg_add_yDeg x
+    have hxm : x ∈ G.Ym (9-2) := Finset.mem_filter.mpr ⟨h.1,by omega⟩
+    have ht := G.two_mul_rCount x
+    have htwo : G.twoR x = 2 := by omega
+    obtain ⟨d⟩ := G.yn2_r1_data (by decide : 2 ≤ 9) (by omega) hxm h.2.2.1 htwo
+    have hc : F (F x d.p) d.q ∈ G.S := by
+      by_contra hn
+      have hy := G.mem_Y.mpr hn
+      have hh := (degreeTwo_corner_square G x h.2.1 d.p d.q d.hpq d.haY d.hbY).mpr hy
+      omega
+    have hcE : F (F x d.p) d.q ∈ G.E0 := by
+      by_contra hn
+      exact d.hc_not_int (Finset.mem_sdiff.mpr ⟨hc,hn⟩)
+    exact Finset.mem_filter.mpr ⟨hxm,h.2.2.1,htwo,
+      by rw [G.yn2Corner_eq (by decide) hxm d]; exact hcE⟩
+  have hA := Finset.card_le_card hs
+  have hE := G.Ec_card_le_E0 (by decide : 2 ≤ 9) (by omega)
+  change E.card ≤ G.E0.card at hE
+  have he := G.E0_card
+  simp [hsnake] at he
+  exact le_trans hA (he ▸ hE)
+
+/-- The upstream unmarked B local structure already gives the high opposite
+    and the two companion degree bounds. -/
+theorem unmarked_B_geometry (G : CubeSubgraph 9) (hcard : G.S.card = 242)
+    (x : Fin 9 → Bool) (hx : x ∈ G.Y) (hr : G.yDeg x = 2)
+    (he : G.eps1 x = 0) (hq : G.rCount x = 1) (ht : squareCount G x = 1) :
+    ∃ a b : Fin 9, a ≠ b ∧ exteriorDirs G x = {a,b} ∧
+      F (F x a) b ∈ G.Y ∧ 7 ≤ G.yDeg (F (F x a) b) ∧
+      G.yDeg (F x a) + G.yDeg (F x b) = 6 ∧
+      2 ≤ G.yDeg (F x a) ∧ 2 ≤ G.yDeg (F x b) ∧
+      G.yDeg (F x a) ≤ 4 ∧ G.yDeg (F x b) ≤ 4 := by
+  have hd := G.sDeg_add_yDeg x
+  have hxm : x ∈ G.Ym (9-2) := Finset.mem_filter.mpr ⟨hx,by omega⟩
+  have htwo := G.two_mul_rCount x
+  obtain ⟨d⟩ := G.yn2_r1_data (by decide : 2 ≤ 9) (by omega) hxm he (by omega)
+  have hc := (degreeTwo_corner_square G x hr d.p d.q d.hpq d.haY d.hbY).mp
+    (by omega : 0 < squareCount G x)
+  have hdeg := G.yn2_r1_degrees (by decide : 7 ≤ 9) hxm d hc
+  dsimp only at hdeg
+  have ha := G.sDeg_add_yDeg (F x d.p)
+  have hb := G.sDeg_add_yDeg (F x d.q)
+  have hc' := G.sDeg_add_yDeg (F (F x d.p) d.q)
+  exact ⟨d.p,d.q,d.hpq,degreeTwo_dirs_eq G x hr d.p d.q d.hpq d.haY d.hbY,
+    hc,by omega,by omega,by omega,by omega,by omega,by omega⟩
+
+/-- At any pure source, each S-base direction has exactly one exterior
+    lateral in the three source directions. This is the local four-set
+    overlap mechanism, independent of pure-target transport. -/
+theorem pure_base_laterals (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (hx : x ∈ G.Y) (hr : G.yDeg x = 3) (he : G.eps1 x = 0)
+    (hq : G.rCount x = 0) (j : Fin 9) (hj : j ∈ snakeDirs G x) :
+    ((exteriorDirs G x).filter (fun i => F (F x j) i ∈ G.Y)).card = 1 := by
+  classical
+  let D := exteriorDirs G x
+  let A := snakeDirs G (F x j)
+  have hjS := (Finset.mem_filter.mp hj).2
+  have hnE : F x j ∉ G.E0 := by
+    intro h
+    have hm : j ∈ Finset.univ.filter (fun i : Fin 9 => F x i ∈ G.E0) :=
+      Finset.mem_filter.mpr ⟨Finset.mem_univ _,h⟩
+    have hp := Finset.card_pos.mpr ⟨j,hm⟩
+    change 0 < G.eps1 x at hp
+    omega
+  have hAc : A.card = 2 := by
+    dsimp [A]
+    rw [snakeDirs_card, G.sDeg_of_mem_S hjS]
+    simp [hnE]
+  have hsub : A ⊆ D := by
+    intro i hi
+    have hiS : F (F x j) i ∈ G.S := (Finset.mem_filter.mp hi).2
+    apply Finset.mem_filter.mpr
+    refine ⟨Finset.mem_univ _,G.mem_Y.mpr ?_⟩
+    intro hs
+    by_cases hij : i = j
+    · subst i
+      rw [flip_self] at hiS
+      exact G.mem_Y.mp hx hiS
+    · have hmem : (j,i) ∈ Finset.univ.filter (fun p : Fin 9 × Fin 9 =>
+        p.1 ≠ p.2 ∧ F x p.1 ∈ G.S ∧ F x p.2 ∈ G.S ∧
+        F (F x p.1) p.2 ∈ G.S) :=
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _,hij.symm,hjS,hs,hiS⟩
+      have hpos := Finset.card_pos.mpr ⟨(j,i),hmem⟩
+      change 0 < G.twoR x at hpos
+      have htwo := G.two_mul_rCount x
+      omega
+  have hEq : D.filter (fun i => F (F x j) i ∈ G.Y) = D \ A := by
+    ext i
+    simp [A,snakeDirs,G.mem_Y]
+  rw [hEq, Finset.card_sdiff_of_subset hsub, hAc]
+  change G.yDeg x - 2 = 1
+  omega
+
+#print axioms active_direction_cap
+#print axioms actual_q_range
+#print axioms degreeTwo_unmarked_q_pos
+#print axioms degreeTwo_corner_square
+#print axioms actual_A_card
+#print axioms unmarked_B_geometry
+#print axioms pure_base_laterals
+
 end Snake240
