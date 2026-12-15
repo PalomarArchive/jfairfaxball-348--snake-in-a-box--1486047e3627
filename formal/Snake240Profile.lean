@@ -2151,6 +2151,7 @@ theorem B_degreeTwo_companion (G : CubeSubgraph 9) (hcard : G.S.card = 242)
     exact hcommon b a hab.symm hbY haY hi2 (by rw [flip_comm]; exact hz)
       (by rw [flip_comm]; exact hhigh)
 
+set_option maxHeartbeats 2000000 in
 theorem actualG5_sum (G : CubeSubgraph 9) (hcard : G.S.card = 242) :
     (∑ x ∈ G.Y, actualG5 G x) ≤ 0 := by
   classical
@@ -2180,7 +2181,9 @@ theorem actualG5_sum (G : CubeSubgraph 9) (hcard : G.S.card = 242) :
     have hmem : x ∈ exteriorNbrs G (f x) := Finset.mem_filter.mpr ⟨hh.1,hcx⟩
     have hcount : 0 < count (actualProfile G (f x)) 2 := by
       rw [profile_count_card]
-      have hpos := Finset.card_pos.mpr ⟨x,Finset.mem_filter.mpr ⟨hmem,hx2⟩⟩
+      have hmem' : x ∈ (exteriorNbrs G (f x)).filter (fun y => G.yDeg y = 2) :=
+        Finset.mem_filter.mpr ⟨hmem,hx2⟩
+      have hpos := Finset.card_pos.mpr ⟨x,hmem'⟩
       omega
     have hzmem : G.yDeg z ∈ actualProfile G (f x) :=
       (profile_mem G (f x) _).mpr ⟨z,Finset.mem_filter.mpr ⟨hz,hcz⟩,rfl⟩
@@ -2200,16 +2203,32 @@ theorem actualG5_sum (G : CubeSubgraph 9) (hcard : G.S.card = 242) :
   have hpoint : ∀ x ∈ G.Y, actualG5 G x =
       (if P x then (1 : Int) else 0) - (if Q x then (1 : Int) else 0) := by
     intro x hx
-    by_cases hr : G.yDeg x = 2 <;>
-      by_cases ht : squareCount G x = 1 <;>
-      by_cases he0 : G.eps1 x = 0 <;>
-      by_cases he1 : G.eps1 x = 1 <;>
-      by_cases hq0 : G.rCount x = 0 <;>
-      by_cases hq1 : G.rCount x = 1 <;>
-      by_cases hn : 0 < count (actualProfile G x) 2 <;>
-      by_cases ha : (actualProfile G x).any (fun k => decide (k ≥ 7)) = true <;>
-      simp [actualG5,actualU,actualZ,P,Q,flag,hr,ht,he0,he1,hq0,hq1,hn,ha,
-        Bool.and_eq_true,beq_iff_eq] at * <;> omega
+    let U : Prop := G.yDeg x = 2 ∧ G.eps1 x = 0 ∧ G.rCount x = 1 ∧ squareCount G x = 1
+    let Z : Prop := G.yDeg x = 2 ∧ G.eps1 x = 1 ∧ G.rCount x = 0 ∧ squareCount G x = 1
+    have hU : actualU G x = (if U then (1 : Int) else 0) := by
+      simp [actualU,U,flag,Bool.and_eq_true,beq_iff_eq,and_assoc]
+    have hZ : actualZ G x = (if Z then (1 : Int) else 0) := by
+      simp [actualZ,Z,flag,Bool.and_eq_true,beq_iff_eq,and_assoc]
+    have hQ : flag (G.yDeg x == 2 && (squareCount G x : Int) == 1 &&
+        decide (count (actualProfile G x) 2 > 0) &&
+        (actualProfile G x).any (fun k => decide (k ≥ 7))) =
+          (if Q x then (1 : Int) else 0) := by
+      simp [Q,flag,Bool.and_eq_true,beq_iff_eq,and_assoc]
+    have hP : P x ↔ (U ∨ Z) ∧ 0 < count (actualProfile G x) 2 := by
+      dsimp [P,U,Z]
+      tauto
+    have hdis : ¬(U ∧ Z) := by
+      intro hh
+      dsimp [U,Z] at hh
+      omega
+    unfold actualG5
+    dsimp only
+    rw [hU,hZ,hQ,hP]
+    by_cases hu : U
+    · have hz : ¬Z := fun hz => hdis ⟨hu,hz⟩
+      by_cases hn : 0 < count (actualProfile G x) 2 <;> simp [hu,hz,hn,flag]
+    · by_cases hz : Z <;> by_cases hn : 0 < count (actualProfile G x) 2 <;>
+        simp [hu,hz,hn,flag]
   rw [Finset.sum_congr rfl hpoint,Finset.sum_sub_distrib,incidence_indicator,incidence_indicator]
   change (A.card : Int) - (B.card : Int) ≤ 0
   omega
@@ -2360,7 +2379,9 @@ theorem isolated_direction_cap (p : Fin 242 → Fin 9 → Bool)
       if (G.rCount x : Int) == 0 then 9-(G.yDeg x : Int)
       else max 0 (8-(G.yDeg x : Int)-(G.rCount x : Int)) := by
   let G := CubeSubgraph.ofSnake hp (by decide)
-  change ((snakeDirs G x \ activeDirs G x).card : Int) ≤ _
+  change ((snakeDirs G x \ activeDirs G x).card : Int) ≤
+    if (G.rCount x : Int) == 0 then 9-(G.yDeg x : Int)
+    else max 0 (8-(G.yDeg x : Int)-(G.rCount x : Int))
   have hsub := activeDirs_subset G x
   rw [Finset.card_sdiff_of_subset hsub,snakeDirs_card]
   have hcard := Finset.card_le_card hsub
@@ -2369,8 +2390,10 @@ theorem isolated_direction_cap (p : Fin 242 → Fin 9 → Bool)
   by_cases hq : G.rCount x = 0
   · simp [hq]
     omega
-  · have h := active_direction_cap p hp x (by omega)
-    change G.rCount x + 1 ≤ (activeDirs G x).card at h
+  · have hpos : 0 < G.rCount x := Nat.pos_of_ne_zero hq
+    have h := active_direction_cap p hp x
+    change 0 < G.rCount x → G.rCount x + 1 ≤ (activeDirs G x).card at h
+    specialize h hpos
     have hq' : (G.rCount x : Int) ≠ 0 := by exact_mod_cast hq
     simp only [beq_iff_eq,hq',if_false]
     omega
@@ -2427,8 +2450,8 @@ theorem owner_pair_at_opposite (G : CubeSubgraph 9) (x : Fin 9 → Bool)
   have hback : F (F c a) b = x := by rw [hca,flip_self]
   have hback' : F (F c b) a = x := by rw [hcb,flip_self]
   refine ⟨hc,hback.symm,?_,?_⟩
-  · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,hab,hca ▸ hb,hcb ▸ ha,hback ▸ hx⟩
-  · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,hab.symm,hcb ▸ ha,hca ▸ hb,hback' ▸ hx⟩
+  · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,hab,by rw [hca]; exact hb,by rw [hcb]; exact ha,by rw [hback]; exact hx⟩
+  · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,hab.symm,by rw [hcb]; exact ha,by rw [hca]; exact hb,by rw [hback']; exact hx⟩
 
 /-- A canonical ordered-pair presentation of any degree-two owner
     containing a specified port. -/
@@ -2557,7 +2580,7 @@ theorem pure_diagonal_hit_forces_exterior (G : CubeSubgraph 9) (hcard : G.S.card
       flip_comm (F x a) j b,flip_comm (F (F x a) b) j c]
   apply G.mem_Y.mpr
   intro hyS
-  have hwaS : F w a ∈ G.S := hwa ▸ hyS
+  have hwaS : F w a ∈ G.S := by rw [hwa]; exact hyS
   rcases hOne with hbs | hcs
   · have hwc : F w c ∈ G.S := by change F (F (F v b) c) c ∈ G.S; rw [flip_self]; exact hbs
     exact G.mem_Y.mp (three_snake_neighbors_exterior G w j a c hja hjc hac hwj hwaS hwc) hwS
