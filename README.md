@@ -1,0 +1,37 @@
+# Snake-in-the-Box
+
+An independent mathematical and computational research programme led by John Fairfax-Ball, launched 15 December 2026.
+
+## Objective
+
+Determine or improve bounds for the maximum length s(n) of an induced path in the hypercube Q_n. Our initial flagship target is Q_9, the smallest dimension whose maximum is unresolved in the literature checked at launch. Construct a 192-edge snake (193 vertices), or improve the reported upper bound of 247; ultimately determine s(9).
+
+Q_n has vertices 0,...,2^n-1 and adjacency popcount(u XOR v)=1. A snake is an ordered list of distinct vertices with adjacency exactly between consecutive entries. Length always means edges (vertex count minus one). A coil is an induced cycle; its length is both its edge and vertex count. A snakepit is an induced linear forest, not necessarily a single path.
+
+## Launch baseline (external, not yet independently reproduced)
+
+| Dimension | Snake edges | Status |
+|---|---:|---|
+| 1 | 1 | exact |
+| 2 | 2 | exact |
+| 3 | 4 | exact |
+| 4 | 7 | exact |
+| 5 | 13 | exact |
+| 6 | 26 | exact |
+| 7 | 50 | exact |
+| 8 | 98 | exact |
+| 9 | 191 | lower bound |
+| 9 | 247 | upper bound reported with Lean certificate |
+
+Sources: [live record table](https://www.minortriad.com/snake/), [Leaps in Bounds Q9](https://leapsinbounds.org/constants/snake-in-the-box-9/). Refresh at each major checkpoint. A 192-edge Q9 coil is already known; it is NOT a 192-edge snake.
+
+## Workstreams
+
+- L — constructive lower bounds: record seeds, endpoint pivots, snakepit surgery, inverse construction, constrained face interfaces.
+- U — exact and upper bounds: induced-degree constraints, connectedness, symmetry, complement-shell inequalities, SAT/IP, verified UNSAT proofs.
+- T — general theory: structural lemmas, layer gluing, density and asymptotics.
+- V — independent verification: small exact benchmarks, witness validation, provenance, formal proof.
+
+Start with [AGENTS.md](AGENTS.md), [NEXT.md](NEXT.md), [research/BASELINE.md](research/BASELINE.md) and [research/ROADMAP.md](research/ROADMAP.md). See [research/LOG.md](research/LOG.md) for session history. Store machine-readable witnesses in certificates/, implementations in src/, tests in tests/, and dated evidence in experiments/.
+
+No new record or proof is claimed at bootstrap. Reproduction, original results and conjectures are separate. Prefer portable certificates, bounded reproducible experiments and mathematical progress over indefinite brute force.
