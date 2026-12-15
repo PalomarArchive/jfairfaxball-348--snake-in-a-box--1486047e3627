@@ -1,6 +1,6 @@
 name = "Snake240"
 version = "0.1.0"
-defaultTargets = ["Snake240Arithmetic", "Snake240Pilot", "Snake240Prefix", "Snake240Shell", "Challenge"]
+defaultTargets = ["Snake240Arithmetic", "Snake240Pilot", "Snake240AllDegrees", "Snake240Moment", "Snake240Sum", "Snake240Prefix", "Snake240Shell", "Challenge"]
 
 [[require]]
 name = "mathlib"
@@ -25,3 +25,33 @@ globs = ["LeapsInBounds.+"]
 
 [[lean_lib]]
 name = "Snake240Shell"
+
+[[lean_lib]]
+name = "Snake240Degree3"
+
+[[lean_lib]]
+name = "Snake240Degree4"
+
+[[lean_lib]]
+name = "Snake240Degree5"
+
+[[lean_lib]]
+name = "Snake240Degree6"
+
+[[lean_lib]]
+name = "Snake240Degree7"
+
+[[lean_lib]]
+name = "Snake240Degree8"
+
+[[lean_lib]]
+name = "Snake240Degree9"
+
+[[lean_lib]]
+name = "Snake240AllDegrees"
+
+[[lean_lib]]
+name = "Snake240Moment"
+
+[[lean_lib]]
+name = "Snake240Sum"

@@ -39,3 +39,7 @@ Both endpoint cases feasible in exact strengthened local relaxation; old S010 wi
 
 ## S014 superseding formalization priorities
 Complete all degree roots and universal_gap; compile prefix and shell moments; prove all geometric profile/closure/cut obligations and sum linkage. Official Comparator and owner-approved root licence remain release gates. No new bound reduction. See S014 and NEXT.md.
+
+
+## S015 checkpoint (15 December 2026)
+S014 runs 49606860293 and 49606860391 succeeded at e8843204be3409642b376b8562966514b4faca91. The combination job kernel-checked rootBatch and universal_gap with permitted standard axioms; prefix and pooled first four moments passed Lake. S015 stages committed degree sources and Lake targets, fifth moment and conditional global sum bridges, pending fresh CI. Graph-to-profile geometry and complete headline remain open. See [S015](S015_OPERATION_GEOMETRY_BRIDGE.md) and NEXT.md. No new bound or external acceptance.

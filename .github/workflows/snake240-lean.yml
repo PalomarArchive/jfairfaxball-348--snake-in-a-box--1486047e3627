@@ -1,4 +1,4 @@
-name: S014 bounded Lean verification
+name: S015 bounded Lean verification
 on:
   workflow_dispatch:
   push:
@@ -56,6 +56,14 @@ jobs:
           export LEAN_PATH="$PWD"
           /usr/bin/time -v timeout 300s lean Snake240Pilot.lean 2>&1 | tee ../logs/pilot.log
           if grep -E 'sorryAx|ofReduceBool|uses .sorry.' ../logs/pilot.log; then exit 1; fi
+      - name: Check committed generated sources match S014
+        shell: bash
+        run: |
+          for d in {3..9}; do
+            python3 research/verification/generate_s014_batches.py --degree "$d" --output "/tmp/Snake240Degree$d.lean"
+            cmp "/tmp/Snake240Degree$d.lean" "formal/Snake240Degree$d.lean"
+          done
+          cmp formal/Snake240AllDegrees.lean research/verification/s014_batches/Snake240AllDegrees.lean
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -93,6 +101,12 @@ jobs:
           cd formal
           /usr/bin/time -v timeout 420s lake build Snake240Shell 2>&1 | tee ../logs/shell.log
           if grep -E 'sorryAx|ofReduceBool|uses .sorry.' ../logs/shell.log; then exit 1; fi
+      - name: Fifth moment and global sum
+        shell: bash
+        run: |
+          cd formal
+          /usr/bin/time -v timeout 240s lake build Snake240Moment Snake240Sum 2>&1 | tee ../logs/bridge.log
+          if grep -E 'sorryAx|ofReduceBool|uses .sorry.' ../logs/bridge.log; then exit 1; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -26,3 +26,7 @@
 - S012: initial LP discovery incorrectly applied the high-high square charge at low-degree corners (missing r>=7 guard). Independent certificate transcription found positive score 1944 for p1,r2,e1,q3,t1,K29 in D2. Both attempted duals invalid and discarded; corrected matrix feasible in both endpoint cases. New exact witnesses pass independent JS and Python arithmetic checks, not actual snakes. S011 geometry/exact witness arithmetic reviewed, old gaps reproduced. S012 <=239 unproved; freeze S009 <=240 and S005 fallback. No kernel proof/external acceptance. Original S009 handover preserved; Hashimoto supplied manuscript comparison supersedes earlier access note.
 
 - S014: S013 exit 143 logs indicate runner shutdown, not a disproved statement or successful proof; definite cause unknown. S014 arithmetic parser/rewrite issues fixed and core/pilot verified. Mathlib cache corrected; prefix congrArg domain mismatch isolated, typed patch awaiting CI. No full theorem or registry acceptance. S009/S005 unchanged.
+
+
+## S015 checkpoint (15 December 2026)
+S014 runs 49606860293 and 49606860391 succeeded at e8843204be3409642b376b8562966514b4faca91. The combination job kernel-checked rootBatch and universal_gap with permitted standard axioms; prefix and pooled first four moments passed Lake. S015 stages committed degree sources and Lake targets, fifth moment and conditional global sum bridges, pending fresh CI. Graph-to-profile geometry and complete headline remain open. See [S015](S015_OPERATION_GEOMETRY_BRIDGE.md) and NEXT.md. No new bound or external acceptance.

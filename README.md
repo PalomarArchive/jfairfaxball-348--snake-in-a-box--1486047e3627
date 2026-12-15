@@ -76,3 +76,7 @@ S003 <=243 survived a fresh proof audit. [S004](research/S004_OPERATION_INDEPEND
 
 ## S014 kernel closure (15 December 2026)
 [Report](research/S014_OPERATION_KERNEL_CLOSURE.md): successful Lean arithmetic semantic bridges and pilots (degrees 1/2 and small degree 9), three exact checkers agree. Geometry cache works; prefix type error isolated and patched. Full theorem not yet kernel-verified; [working manuscript](research/MANUSCRIPT_240.md), [next](NEXT.md). No external submission.
+
+
+## S015 checkpoint
+S014 full arithmetic matrix and prefix/first four moments passed Lean at e8843204be3409642b376b8562966514b4faca91. S015 stages generated source integration and new moment and summation modules (pending CI); see [report](research/S015_OPERATION_GEOMETRY_BRIDGE.md) and [NEXT](NEXT.md). No unconditional theorem or external acceptance yet.

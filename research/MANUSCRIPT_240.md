@@ -1,9 +1,9 @@
 # A 240-edge upper-bound candidate for snakes in Q9 — working manuscript
 
-**Status:** S009 exact local certificate and paper argument; S014 arithmetic bridges and low-degree pilots kernel-checked. Full Lean geometry, all degree roots, official Comparator and independent review pending. This is not a certified publication.
+**Status:** S009 exact local certificate and paper argument; S014 full local arithmetic and prefix/first four moments kernel-checked. Full Lean geometry, official Comparator and independent review pending. This is not a certified publication.
 
 ## Claim and proof architecture
-Let p: Fin(L+1) -> (Fin 9 -> Bool) be injective, with Hamming distance one exactly at consecutive indices. Claim L <= 240. Exclude 242-vertex prefixes; a longer path restricts to such a prefix. Let S be that prefix and T its complement. Use complement degree r, sorted neighbouring degrees K, endpoint marks e, q and t as in pinned S009. Derive pooled moments (270,734,16,240,172) for (1,r,e,q,M), M=(r-2)(r-3)-t. The new shell specialization targets the first four. For the fifth use the upstream square moment and the identity (r-2)(r-3)=m(m-1)-12m+42 for m=9-r; check conventions and coefficients against S009 before formalizing. The final value 172 is not yet Lean-verified.
+Let p: Fin(L+1) -> (Fin 9 -> Bool) be injective, with Hamming distance one exactly at consecutive indices. Claim L <= 240. Exclude 242-vertex prefixes; a longer path restricts to such a prefix. Let S be that prefix and T its complement. Use complement degree r, sorted neighbouring degrees K, endpoint marks e, q and t as in pinned S009. Derive pooled moments (270,734,16,240,172) for (1,r,e,q,M), M=(r-2)(r-3)-t. The new shell specialization targets the first four. For the fifth use the upstream square moment and the identity (r-2)(r-3)=m(m-1)-12m+42 for m=9-r; check conventions and coefficients against S009 before formalizing. The upstream identity gives eightF5 = 2 sum m(m-1) - 18368, hence sum M = 9184 - 12*1696 + 42*270 = 172. S015 stages the Lean derivation; fresh CI pending.
 
 Establish the local balance 2q=2(9-r)-e-r(10-r)+sum K-2t; forest and mark constraints bound q and e. Establish the degree-two and complement ownership filters; prove G1–G5 via shared-opposite packing, and the five interval cuts via the square-port counts. The pure three-face transport, endpoint exceptions and four-direction overlap yield closure capacity at most 2. Prove each geometric implication and its translation to localOK, not simply assume a profile model.
 
@@ -20,7 +20,11 @@ The S009 local score gap is nonnegative for every admissible profile; the edge-w
 |7|7300|0|
 |8|8383|0|
 |9|7786|1795|
-Total 31454; ten negative unfiltered profiles are excluded by admissibility. No global snake enumeration. S014 proves membership and batch decomposition in Lean, not yet all finite roots and global linkage.
+Total 31454; ten negative unfiltered profiles are excluded by admissibility. No global snake enumeration. S014 proves membership and batch decomposition in Lean, all finite roots are now verified; actual profile extraction and global linkage remain open.
 
 ## Provenance and reproducibility
 S009 pin a37d1a4d8ea82c0504073df1041f7e200c77c974; read original report/handover for exact definitions, geometric arguments, coefficients and five cuts. Credit Hashimoto (DOI 10.5281/zenodo.24916160) and Leaps in Bounds (pinned ebb66e3571adc454b22da5ad4ee391ac09704bf2) for prior shell and degree-two geometry. Distinguish S009 shared-opposite packing and triple/four-set closure relative to inspected work; novelty review remains open. Lean proof to be released only after end-to-end checks, owner licence decision and independent review. No external submission authorized.
+
+
+## S015 checkpoint (15 December 2026)
+S014 runs 49606860293 and 49606860391 succeeded at e8843204be3409642b376b8562966514b4faca91. The combination job kernel-checked rootBatch and universal_gap with permitted standard axioms; prefix and pooled first four moments passed Lake. S015 stages committed degree sources and Lake targets, fifth moment and conditional global sum bridges, pending fresh CI. Graph-to-profile geometry and complete headline remain open. See [S015](S015_OPERATION_GEOMETRY_BRIDGE.md) and NEXT.md. No new bound or external acceptance.
