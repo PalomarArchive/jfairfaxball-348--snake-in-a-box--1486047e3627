@@ -3331,4 +3331,207 @@ theorem triple_family_small_cap {α : Type*} [DecidableEq α]
 #print axioms double_column_index_cap
 #print axioms triple_family_small_cap
 
+
+/-- Canonical translation by a direction set; no chosen order of the
+    three coordinates enters the transport map. -/
+@[expose] def faceTranslate (x : Fin 9 → Bool) (D : Finset (Fin 9)) : Fin 9 → Bool :=
+  fun i => if i ∈ D then !x i else x i
+
+theorem faceTranslate_involutive (x : Fin 9 → Bool) (D : Finset (Fin 9)) :
+    faceTranslate (faceTranslate x D) D = x := by
+  funext i
+  by_cases hi : i ∈ D <;> simp [faceTranslate,hi]
+
+theorem faceTranslate_triple (x : Fin 9 → Bool) (a b c : Fin 9)
+    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
+    faceTranslate x {a,b,c} = F (F (F x a) b) c := by
+  funext i
+  by_cases ha : i = a <;> by_cases hb : i = b <;> by_cases hc : i = c <;>
+    simp_all [faceTranslate,flip]
+
+@[expose] def PureSource (G : CubeSubgraph 9) (x : Fin 9 → Bool) : Prop :=
+  x ∈ G.Y ∧ G.yDeg x = 3 ∧ G.eps1 x = 0 ∧ G.rCount x = 0 ∧ squareCount G x = 0
+
+@[expose] def pureOpposite (G : CubeSubgraph 9) (x : Fin 9 → Bool) : Fin 9 → Bool :=
+  faceTranslate x (exteriorDirs G x)
+
+theorem pureOpposite_geometry (G : CubeSubgraph 9) (hcard : G.S.card = 242)
+    (x : Fin 9 → Bool) (hx : PureSource G x) :
+    pureOpposite G x ∈ G.Y ∧
+    exteriorDirs G x ⊆ snakeDirs G (pureOpposite G x) \\ activeDirs G (pureOpposite G x) ∧
+    G.yDeg (pureOpposite G x) ≤ 6 ∧
+    faceTranslate (pureOpposite G x) (exteriorDirs G x) = x := by
+  obtain ⟨a,b,c,hab,hac,hbc,hD⟩ := pure_dirs_triple G x hx.2.1
+  have hEq : pureOpposite G x = F (F (F x a) b) c := by
+    unfold pureOpposite
+    rw [hD,faceTranslate_triple x a b c hab hac hbc]
+  have hh := pure_threeFace_isolated G hcard x hx.1 hx.2.1 hx.2.2.1 hx.2.2.2.1
+    hx.2.2.2.2 a b c hab hac hbc hD
+  refine ⟨?_,?_,?_,?_⟩
+  · rw [hEq]
+    exact hh.1
+  · rw [hEq]
+    exact hh.2
+  · rw [hEq]
+    exact pure_target_degree_upper G x a b c hab hac hbc hD hx.2.2.2.2
+  · exact faceTranslate_involutive x (exteriorDirs G x)
+
+/-- Two different triples of one four-set differ by exchanging the
+    missing direction. The two source positions are then a base-lateral
+    pair. This identity does not assume any geometry or colouring. -/
+theorem faceTranslate_exchange (y : Fin 9 → Bool) (A B : Finset (Fin 9))
+    (j i : Fin 9) (hj : j ∉ A) (hi : i ∈ A) (hB : B = insert j A) :
+    faceTranslate y (B.erase i) = F (F (faceTranslate y A) j) i := by
+  funext k
+  by_cases hki : k = i
+  · subst k
+    have hij : i ≠ j := fun h => hj (h ▸ hi)
+    simp [hB,faceTranslate,flip,hi,hij]
+  by_cases hkj : k = j
+  · subst k
+    simp [hB,faceTranslate,flip,hj,hki]
+  · simp [hB,faceTranslate,flip,hki,hkj]
+
+/-- Actual four-set overlap: three pure source triples in the same
+    four-set would give two Y laterals at a pure source's S base. -/
+theorem pure_four_overlap (G : CubeSubgraph 9) (y : Fin 9 → Bool)
+    (T : Finset (Finset (Fin 9)))
+    (hT : ∀ A ∈ T, A.card = 3 ∧ PureSource G (faceTranslate y A) ∧
+      exteriorDirs G (faceTranslate y A) = A)
+    (B : Finset (Fin 9)) (hB : B.card = 4) :
+    (T.filter (fun A => A ⊆ B)).card ≤ 2 := by
+  classical
+  let R := T.filter (fun A => A ⊆ B)
+  by_cases hR : R.Nonempty
+  · obtain ⟨A,hA⟩ := hR
+    have hAt := hT A (Finset.mem_filter.mp hA).1
+    have hAB := (Finset.mem_filter.mp hA).2
+    have hdiff : (B \\ A).card = 1 := by
+      rw [Finset.card_sdiff_of_subset hAB,hB,hAt.1]
+    obtain ⟨j,hj⟩ := Finset.card_eq_one.mp hdiff
+    have hjm : j ∈ B \\ A := by rw [hj]; simp
+    have hjB := (Finset.mem_sdiff.mp hjm).1
+    have hjA := (Finset.mem_sdiff.mp hjm).2
+    have hBeq : B = insert j A := by
+      ext k
+      constructor
+      · intro hk
+        by_cases hkA : k ∈ A
+        · exact Finset.mem_insert_of_mem hkA
+        · have hk' : k ∈ B \\ A := Finset.mem_sdiff.mpr ⟨hk,hkA⟩
+          rw [hj,Finset.mem_singleton] at hk'
+          exact Finset.mem_insert.mpr (Or.inl hk')
+      · intro hk
+        rcases Finset.mem_insert.mp hk with rfl | hk
+        · exact hjB
+        · exact hAB hk
+    let x := faceTranslate y A
+    have hx : PureSource G x := hAt.2.1
+    have hxD : exteriorDirs G x = A := hAt.2.2
+    have hjs : j ∈ snakeDirs G x := Finset.mem_filter.mpr
+      ⟨Finset.mem_univ _,snake_dir_of_not_exterior G x j (by rwa [hxD])⟩
+    have hlat := pure_base_laterals G x hx.1 hx.2.1 hx.2.2.1 hx.2.2.2.1 j hjs
+    rw [hxD] at hlat
+    let L := A.filter (fun i => F (F x j) i ∈ G.Y)
+    have hL : L.card = 1 := hlat
+    have hother : ∀ C ∈ R.erase A, ∃ i ∈ L, C = B.erase i := by
+      intro C hC
+      have hCA := (Finset.mem_erase.mp hC).1
+      have hCr := Finset.mem_filter.mp (Finset.mem_erase.mp hC).2
+      have hCt := hT C hCr.1
+      have hcd : (B \\ C).card = 1 := by
+        rw [Finset.card_sdiff_of_subset hCr.2,hB,hCt.1]
+      obtain ⟨i,hi⟩ := Finset.card_eq_one.mp hcd
+      have him : i ∈ B \\ C := by rw [hi]; simp
+      have hiB := (Finset.mem_sdiff.mp him).1
+      have hiC := (Finset.mem_sdiff.mp him).2
+      have hCe : C = B.erase i := by
+        ext k
+        constructor
+        · intro hk
+          exact Finset.mem_erase.mpr ⟨fun he => hiC (he ▸ hk),hCr.2 hk⟩
+        · intro hk
+          obtain ⟨hne,hkB⟩ := Finset.mem_erase.mp hk
+          by_contra hkC
+          have hh : k ∈ B \\ C := Finset.mem_sdiff.mpr ⟨hkB,hkC⟩
+          rw [hi,Finset.mem_singleton] at hh
+          exact hne hh
+      have hiA : i ∈ A := by
+        rw [hBeq] at hiB
+        rcases Finset.mem_insert.mp hiB with he | he
+        · exfalso
+          apply hCA
+          rw [hCe,he,hBeq,Finset.erase_insert hjA]
+        · exact he
+      have hxy : faceTranslate y C = F (F x j) i := by
+        rw [hCe,faceTranslate_exchange y A B j i hjA hiA hBeq]
+      have hyC : faceTranslate y C ∈ G.Y := hCt.2.1.1
+      rw [hxy] at hyC
+      exact ⟨i,Finset.mem_filter.mpr ⟨hiA,hyC⟩,hCe⟩
+    have hsmall : (R.erase A).card ≤ 1 := by
+      apply Finset.card_le_one.mpr
+      intro C hC C' hC'
+      obtain ⟨i,hi,hCe⟩ := hother C hC
+      obtain ⟨i',hi',hCe'⟩ := hother C' hC'
+      have he : i = i' := Finset.card_le_one.mp (by omega : L.card ≤ 1) i hi i' hi'
+      rw [hCe,hCe',he]
+    have he := Finset.card_erase_add_one hA
+    change R.card ≤ 2
+    omega
+  · have he : R = ∅ := Finset.not_nonempty_iff_eq_empty.mp hR
+    change R.card ≤ 2
+    simp [he]
+
+/-- Actual sources in a target fibre embed into isolated triples. -/
+theorem pure_fibre_card (G : CubeSubgraph 9) (hcard : G.S.card = 242)
+    (y : Fin 9 → Bool) (hy : 4 ≤ G.yDeg y) :
+    let O := G.Y.filter (fun x => PureSource G x ∧ pureOpposite G x = y)
+    let D := snakeDirs G y \\ activeDirs G y
+    O.card ≤ if D.card = 3 then 1 else if D.card = 4 then 2
+      else if D.card = 5 then 5 else 0 := by
+  classical
+  let O := G.Y.filter (fun x => PureSource G x ∧ pureOpposite G x = y)
+  let D := snakeDirs G y \\ activeDirs G y
+  let T := O.image (exteriorDirs G)
+  have hspec : ∀ x ∈ O, PureSource G x ∧ pureOpposite G x = y :=
+    fun x hx => (Finset.mem_filter.mp hx).2
+  have hinj : Set.InjOn (exteriorDirs G) ↑O := by
+    intro x hx z hz he
+    have hx' := (pureOpposite_geometry G hcard x (hspec x hx).1).2.2.2
+    have hz' := (pureOpposite_geometry G hcard z (hspec z hz).1).2.2.2
+    rw [(hspec x hx).2,he,(hspec z hz).2] at hx'
+    rw [(hspec z hz).2] at hz'
+    exact hx'.symm.trans hz'
+  have hTcard : T.card = O.card := Finset.card_image_of_injOn hinj
+  have hT : ∀ A ∈ T, A ⊆ D ∧ A.card = 3 := by
+    intro A hA
+    obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hA
+    have hh := pureOpposite_geometry G hcard x (hspec x hx).1
+    rw [(hspec x hx).2] at hh
+    exact ⟨hh.2.1,(exteriorDirs_card G x).trans (hspec x hx).1.2.1⟩
+  have hsource : ∀ A ∈ T, A.card = 3 ∧ PureSource G (faceTranslate y A) ∧
+      exteriorDirs G (faceTranslate y A) = A := by
+    intro A hA
+    obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hA
+    have hh := (pureOpposite_geometry G hcard x (hspec x hx).1).2.2.2
+    rw [(hspec x hx).2] at hh
+    rw [hh]
+    exact ⟨(exteriorDirs_card G x).trans (hspec x hx).1.2.1,(hspec x hx).1,rfl⟩
+  have hD : D.card ≤ 5 := by
+    have hh := Finset.card_le_card (Finset.sdiff_subset : D ⊆ snakeDirs G y)
+    rw [snakeDirs_card] at hh
+    have hd := G.sDeg_add_yDeg y
+    omega
+  have hc := triple_family_small_cap D T hD hT
+    (fun B _ hB => pure_four_overlap G y T hsource B hB)
+  rw [hTcard] at hc
+  exact hc
+
+#print axioms faceTranslate_involutive
+#print axioms faceTranslate_triple
+#print axioms pureOpposite_geometry
+#print axioms faceTranslate_exchange
+#print axioms pure_four_overlap
+#print axioms pure_fibre_card
+
 end Snake240
