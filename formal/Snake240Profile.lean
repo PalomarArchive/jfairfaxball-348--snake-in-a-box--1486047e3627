@@ -3719,4 +3719,177 @@ theorem pure_double_column_path (p : Fin 242 → Fin 9 → Bool)
 #print axioms prefixIndex_adj
 #print axioms pure_double_column_path
 
+
+/-- Complete any specified pair of distinct source directions to the
+    unique three-set. -/
+theorem pure_dirs_pair_complete (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (hr : G.yDeg x = 3) (a b : Fin 9) (ha : a ∈ exteriorDirs G x)
+    (hb : b ∈ exteriorDirs G x) (hab : a ≠ b) :
+    ∃ c : Fin 9, a ≠ c ∧ b ≠ c ∧ exteriorDirs G x = {a,b,c} := by
+  classical
+  let D := exteriorDirs G x
+  have hD : D.card = 3 := (exteriorDirs_card G x).trans hr
+  have hb' : b ∈ D.erase a := Finset.mem_erase.mpr ⟨hab.symm,hb⟩
+  have h2 := Finset.card_erase_add_one ha
+  have h1 := Finset.card_erase_add_one hb'
+  have hc : ((D.erase a).erase b).card = 1 := by
+    change (D.erase a).card + 1 = D.card at h2
+    omega
+  obtain ⟨c,hc⟩ := Finset.card_eq_one.mp hc
+  have hc' : c ∈ (D.erase a).erase b := by rw [hc]; simp
+  refine ⟨c,(Finset.mem_erase.mp (Finset.mem_erase.mp hc').2).1.symm,
+    (Finset.mem_erase.mp hc').1.symm,?_⟩
+  change D = {a,b,c}
+  calc
+    D = insert a (D.erase a) := (Finset.insert_erase ha).symm
+    _ = insert a (insert b ((D.erase a).erase b)) := by rw [Finset.insert_erase hb']
+    _ = _ := by rw [hc]
+
+theorem pureOpposite_diagonal (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (a b c : Fin 9) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
+    (hD : exteriorDirs G x = {a,b,c}) :
+    F (pureOpposite G x) a = F (F x b) c := by
+  unfold pureOpposite
+  rw [hD,faceTranslate_triple x a b c hab hac hbc,
+    flip_comm (F (F x a) b) c a,flip_comm (F x a) b a,flip_self]
+
+@[expose] def pureColumnHits (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (j : Fin 9) : Finset (Fin 9) :=
+  (exteriorDirs G x).filter (fun i => F (F (pureOpposite G x) i) j ∈ G.S)
+
+theorem pure_column_hit_spec (G : CubeSubgraph 9) (hcard : G.S.card = 242)
+    (x : Fin 9 → Bool) (hx : PureSource G x) (j : Fin 9)
+    (hj : j ∈ snakeDirs G x) (i : Fin 9) (hi : i ∈ pureColumnHits G x j) :
+    F (F x j) i ∈ G.S ∧ F (pureOpposite G x) j ∈ G.Y := by
+  classical
+  have hiD := (Finset.mem_filter.mp hi).1
+  have hhit := (Finset.mem_filter.mp hi).2
+  have h2 : ((exteriorDirs G x).erase i).card = 2 := by
+    rw [Finset.card_erase_of_mem hiD,exteriorDirs_card,hx.2.1]
+  obtain ⟨b,c,hbc,hbcD⟩ := Finset.card_eq_two.mp h2
+  have hb : b ∈ (exteriorDirs G x).erase i := by rw [hbcD]; simp
+  have hc : c ∈ (exteriorDirs G x).erase i := by rw [hbcD]; simp
+  have hib := (Finset.mem_erase.mp hb).1.symm
+  have hic := (Finset.mem_erase.mp hc).1.symm
+  have hD : exteriorDirs G x = {i,b,c} := by
+    rw [← hbcD,Finset.insert_erase hiD]
+  have hnot : j ∉ exteriorDirs G x :=
+    fun hh => (Finset.disjoint_left.mp (directional_partition G x).1) hj hh
+  have hji : j ≠ i := fun h => hnot (h.symm ▸ hiD)
+  have hjb : j ≠ b := fun h => hnot (h.symm ▸ (Finset.mem_erase.mp hb).2)
+  have hjc : j ≠ c := fun h => hnot (h.symm ▸ (Finset.mem_erase.mp hc).2)
+  change F (F (pureOpposite G x) i) j ∈ G.S at hhit
+  rw [pureOpposite_diagonal G x i b c hib hic hbc hD] at hhit
+  refine ⟨pure_hit_own_lateral G x hx i b c j hib hic hbc hji hjb hjc hD hhit,?_⟩
+  have hh := pure_diagonal_hit_forces_exterior G hcard x hx.1 hx.2.1 hx.2.2.1
+    hx.2.2.2.1 hx.2.2.2.2 i b c j hib hic hbc hji hjb hjc hD hhit
+  unfold pureOpposite
+  rwa [hD,faceTranslate_triple x i b c hib hic hbc]
+
+theorem pure_column_hits_le_two (G : CubeSubgraph 9) (hcard : G.S.card = 242)
+    (x : Fin 9 → Bool) (hx : PureSource G x) (j : Fin 9)
+    (hj : j ∈ snakeDirs G x) : (pureColumnHits G x j).card ≤ 2 := by
+  classical
+  let D := exteriorDirs G x
+  let A := D.filter (fun i => F (F x j) i ∈ G.S)
+  let B := D.filter (fun i => F (F x j) i ∈ G.Y)
+  have hb : B.card = 1 := pure_base_laterals G x hx.1 hx.2.1 hx.2.2.1 hx.2.2.2.1 j hj
+  have hEq : A = D \\ B := by
+    ext i
+    simp [A,B,G.mem_Y]
+  have ha : A.card = 2 := by
+    rw [hEq,Finset.card_sdiff_of_subset (Finset.filter_subset _ _),hb]
+    change G.yDeg x - 1 = 2
+    rw [hx.2.1]
+  have hsub : pureColumnHits G x j ⊆ A := by
+    intro i hi
+    exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hi).1,
+      (pure_column_hit_spec G hcard x hx j hj i hi).1⟩
+  exact (Finset.card_le_card hsub).trans (by omega)
+
+@[expose] def pureDoubleCols (G : CubeSubgraph 9) (x : Fin 9 → Bool) : Finset (Fin 9) :=
+  (snakeDirs G x).filter (fun j => (pureColumnHits G x j).card = 2)
+
+@[expose] def pureHitCols (G : CubeSubgraph 9) (x : Fin 9 → Bool) : Finset (Fin 9) :=
+  (snakeDirs G x).filter (fun j => 0 < (pureColumnHits G x j).card)
+
+theorem pure_double_cols_le_two (p : Fin 242 → Fin 9 → Bool)
+    (hp : IsSnake (L := 241) p) (x : Fin 9 → Bool)
+    (hx : PureSource (CubeSubgraph.ofSnake hp (by decide)) x) :
+    (pureDoubleCols (CubeSubgraph.ofSnake hp (by decide)) x).card ≤ 2 := by
+  classical
+  let G := CubeSubgraph.ofSnake hp (by decide)
+  let y := pureOpposite G x
+  let I := exteriorDirs G x
+  let C := pureDoubleCols G x
+  let ix := fun w : Fin 9 → Bool => (prefixIndex p w).val
+  let D := I.image (fun i => ix (F y i))
+  have hcard : G.S.card = 242 := CubeSubgraph.ofSnake_card hp (by decide)
+  have hys := (pureOpposite_geometry G hcard x hx).2.1
+  have hS : ∀ i ∈ I, F y i ∈ G.S :=
+    fun i hi => (Finset.mem_filter.mp (Finset.mem_sdiff.mp (hys hi)).1).2
+  have hIinj : Set.InjOn (fun i => ix (F y i)) ↑I := by
+    intro i hi j hj h
+    apply flip_inj_coord (v := y)
+    by_contra hne
+    exact prefixIndex_ne p hp _ _ (hS i hi) (hS j hj) hne h
+  have hD : D.card = 3 := by
+    change (I.image (fun i => ix (F y i))).card = 3
+    rw [Finset.card_image_of_injOn hIinj]
+    exact (exteriorDirs_card G x).trans hx.2.1
+  let lo (j : Fin 9) := ix (F x j)-3
+  let hi (j : Fin 9) := ix (F x j)+3
+  have hends : ∀ j ∈ C, lo j ∈ D ∧ hi j ∈ D ∧ lo j + 6 = hi j := by
+    intro j hj
+    have hjS := (Finset.mem_filter.mp hj).1
+    obtain ⟨a,b,hab,habH⟩ := Finset.card_eq_two.mp (Finset.mem_filter.mp hj).2
+    have ha : a ∈ pureColumnHits G x j := by rw [habH]; simp
+    have hb : b ∈ pureColumnHits G x j := by rw [habH]; simp
+    have haI := (Finset.mem_filter.mp ha).1
+    have hbI := (Finset.mem_filter.mp hb).1
+    obtain ⟨c,hac,hbc,hD'⟩ := pure_dirs_pair_complete G x hx.2.1 a b haI hbI hab
+    have hnot : j ∉ I := fun hh => (Finset.disjoint_left.mp (directional_partition G x).1) hjS hh
+    have hcI : c ∈ I := by change c ∈ exteriorDirs G x; rw [hD']; simp
+    have hja : j ≠ a := fun h => hnot (h.symm ▸ haI)
+    have hjb : j ≠ b := fun h => hnot (h.symm ▸ hbI)
+    have hjc : j ≠ c := fun h => hnot (h.symm ▸ hcI)
+    have hda : F y a = F (F x b) c := pureOpposite_diagonal G x a b c hab hac hbc hD'
+    have hDba : exteriorDirs G x = {b,a,c} := by
+      rw [hD']; ext i; simp only [Finset.mem_insert,Finset.mem_singleton]; tauto
+    have hdb : F y b = F (F x a) c := pureOpposite_diagonal G x b a c hab.symm hbc hac hDba
+    have hha := (Finset.mem_filter.mp ha).2
+    have hhb := (Finset.mem_filter.mp hb).2
+    change F (F y a) j ∈ G.S at hha
+    change F (F y b) j ∈ G.S at hhb
+    rw [hda] at hha
+    rw [hdb] at hhb
+    have hpath := pure_double_column_path p hp x a b c j hab hac hbc hja hjb hjc hx hD' hha hhb
+    change (ix (F (F x b) c)+3=ix (F x j) ∧ ix (F x j)+3=ix (F (F x a) c)) ∨
+      (ix (F (F x a) c)+3=ix (F x j) ∧ ix (F x j)+3=ix (F (F x b) c)) at hpath
+    rw [← hda,← hdb] at hpath
+    have hia : ix (F y a) ∈ D := Finset.mem_image_of_mem _ haI
+    have hib : ix (F y b) ∈ D := Finset.mem_image_of_mem _ hbI
+    dsimp [lo,hi]
+    rcases hpath with hh | hh
+    · refine ⟨?_,?_,by omega⟩
+      · rw [show ix (F x j)-3 = ix (F y a) by omega]; exact hia
+      · rw [hh.2]; exact hib
+    · refine ⟨?_,?_,by omega⟩
+      · rw [show ix (F x j)-3 = ix (F y b) by omega]; exact hib
+      · rw [hh.2]; exact hia
+  have hinj : ∀ j ∈ C, ∀ k ∈ C, lo j = lo k → hi j = hi k → j = k := by
+    intro j hj k hk _ he
+    have hs : F x j ∈ G.S := (Finset.mem_filter.mp (Finset.mem_filter.mp hj).1).2
+    have ht : F x k ∈ G.S := (Finset.mem_filter.mp (Finset.mem_filter.mp hk).1).2
+    have he' : ix (F x j) = ix (F x k) := by dsimp [hi] at he; omega
+    apply flip_inj_coord (v := x)
+    by_contra hn
+    exact prefixIndex_ne p hp _ _ hs ht hn he'
+  exact double_column_index_cap C D lo hi hD hends hinj
+
+#print axioms pure_dirs_pair_complete
+#print axioms pure_column_hit_spec
+#print axioms pure_column_hits_le_two
+#print axioms pure_double_cols_le_two
+
 end Snake240
