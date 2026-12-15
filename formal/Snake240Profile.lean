@@ -1298,7 +1298,8 @@ theorem portMass_subset_bounds (G : CubeSubgraph 9) (x : Fin 9 → Bool)
   change 2*t = s + portMass G x O at ht
   change s = _ at hJ
   change 0 ≤ s at hs0
-  change s ≤ _ at hsCap
+  change s ≤ (J.card : Int)*((H.card : Int)-1) at hsCap
+  change portMass G x O ≤ (O.card : Int)*((H.card : Int)-1) at hoCap
   unfold choose2
   omega
 
@@ -1491,6 +1492,7 @@ theorem base_S_dirs_subset (G : CubeSubgraph 9) (x : Fin 9 → Bool)
 theorem endpoint_neighbor_unique (G : CubeSubgraph 9) (v w z : Fin 9 → Bool)
     (hv : v ∈ G.E0) (hw : w ∈ G.S) (hz : z ∈ G.S)
     (hvw : Adj v w) (hvz : Adj v z) : w = z := by
+  classical
   have hdeg := G.deg_eq v (G.E0_sub hv)
   simp [hv] at hdeg
   have hc : (G.S.filter (Adj v)).card ≤ 1 := by omega
@@ -1521,13 +1523,13 @@ theorem endpoint_chain_four (G : CubeSubgraph 9) (a b c d : Fin 9 → Bool)
     intro u hu v hv hadj
     simp only [T,Finset.mem_insert,Finset.mem_singleton] at hu
     rcases hu with rfl | rfl | rfl | rfl
-    · have he := endpoint_neighbor_unique G a b v ha hb hv hab hadj
+    · have he := endpoint_neighbor_unique G u b v ha hb hv hab hadj
       exact he ▸ hb'
     · exact G.all_nbrs_in_of_two_nbrs hTS hb ha' hc' hac
         (adj_symm.mpr hab) hbc v hv hadj
     · exact G.all_nbrs_in_of_two_nbrs hTS hc hb' hd' hbd
         (adj_symm.mpr hbc) hcd v hv hadj
-    · have he := endpoint_neighbor_unique G d c v hd hc hv (adj_symm.mpr hcd) hadj
+    · have he := endpoint_neighbor_unique G u c v hd hc hv (adj_symm.mpr hcd) hadj
       exact he ▸ hc'
   have heq := G.connected T hTS ⟨a,ha'⟩ hclosed
   have h1 := Finset.card_insert_le a ({b,c,d} : Finset (Fin 9 → Bool))
@@ -1641,9 +1643,10 @@ theorem marked_degreeTwo_geometry (G : CubeSubgraph 9) (hcard : G.S.card = 242)
     simp only [Finset.mem_insert,Finset.mem_singleton] at hiD
     have hwz : Adj (F (F x j0) i) (F c j0) := by
       rw [htr]
-      rcases hiD with rfl | rfl
-      · exact adj_flip _ _
-      · rw [flip_comm (F x j0) a b]
+      rcases hiD with hiA | hiB
+      · rw [hiA]
+        exact adj_flip _ _
+      · rw [hiB,flip_comm (F x j0) a b]
         exact adj_flip _ _
     have hxne : x ≠ c := by
       intro hn
@@ -1683,7 +1686,12 @@ theorem marked_degreeTwo_geometry (G : CubeSubgraph 9) (hcard : G.S.card = 242)
   have hpb : b ∈ squarePorts G x a := Finset.mem_filter.mpr
     ⟨Finset.mem_univ _,hab.symm,hbY,hcY⟩
   have hl := squarePort_nonleaf G x a b hx hpa hpb
-  exact ⟨a,b,hab,hD,hcY,by omega,ht,by omega,hl.1,hl.2⟩
+  have hh : 8 ≤ G.yDeg c := by omega
+  have hsum : G.yDeg (F x a) + G.yDeg (F x b) = 5 := by
+    norm_num [hr,he,hq,ht] at hbal
+    change ks (actualProfile G x) = (G.yDeg (F x a) : Int) + (G.yDeg (F x b) : Int) at hks
+    omega
+  exact ⟨a,b,hab,hD,hcY,hh,ht,hsum,hl.1,hl.2⟩
 
 /-- A family of three-sets on five available directions with at most two
     triples per four-set has at most five members. Counting missing
@@ -1745,6 +1753,7 @@ theorem triple_family_five_cap {α : Type*} [DecidableEq α]
 /-- Membership in the actual sorted degree multiset is directional membership. -/
 theorem profile_mem_direction (G : CubeSubgraph 9) (x : Fin 9 → Bool) (k : Nat) :
     k ∈ actualProfile G x ↔ ∃ i ∈ exteriorDirs G x, G.yDeg (F x i) = k := by
+  classical
   rw [profile_mem]
   constructor
   · rintro ⟨y,hy,hk⟩
@@ -1766,7 +1775,9 @@ theorem profile_pair (G : CubeSubgraph 9) (hcard : G.S.card = 242)
     cases L with
     | nil => simp [hK] at hlen
     | cons b L =>
-      have h0 : L.length = 0 := by simp [hK] at hlen; omega
+      have hlen' : (a :: b :: L).length = 2 := by
+        simpa only [hK] using (profile_length G x).trans hr
+      have h0 : L.length = 0 := by simp only [List.length_cons] at hlen'; omega
       have hn : L = [] := List.length_eq_zero_iff.mp h0
       subst L
       rw [hK] at hs
@@ -1828,6 +1839,7 @@ theorem marked_B_profile (G : CubeSubgraph 9) (hcard : G.S.card = 242)
 
 /-- Actual local admissibility, including the ordinary and special r=2
     profile filters. No hypothesis of localOK is assumed. -/
+set_option maxHeartbeats 2000000 in
 theorem actual_localOK (G : CubeSubgraph 9) (hcard : G.S.card = 242)
     (hsnake : G.isSnake = true) (x : Fin 9 → Bool) (hx : x ∈ G.Y) :
     localOK (G.yDeg x) (actualProfile G x) (G.eps1 x : Int)
@@ -1858,15 +1870,15 @@ theorem actual_localOK (G : CubeSubgraph 9) (hcard : G.S.card = 242)
     actual_directional_balance G x hx
   have htrap : ¬(r = 2 ∧ e = 0 ∧ q = 0) := by
     rintro ⟨hr,he,hq⟩
-    have he' : G.eps1 x = 0 := by exact_mod_cast he
-    have hq' : G.rCount x = 0 := by exact_mod_cast hq
+    have he' : G.eps1 x = 0 := by change (G.eps1 x : Int) = 0 at he; exact_mod_cast he
+    have hq' : G.rCount x = 0 := by change (G.rCount x : Int) = 0 at hq; exact_mod_cast hq
     have hh := degreeTwo_unmarked_q_pos G hcard x hx hr he'
     omega
   have hC : ¬(r = 2 ∧ e = 1 ∧ q = 0 ∧ t = 0) := by
     rintro ⟨hr,he,hq,ht⟩
-    have he' : G.eps1 x = 1 := by exact_mod_cast he
-    have hq' : G.rCount x = 0 := by exact_mod_cast hq
-    have ht' : squareCount G x = 0 := by exact_mod_cast ht
+    have he' : G.eps1 x = 1 := by change (G.eps1 x : Int) = 1 at he; exact_mod_cast he
+    have hq' : G.rCount x = 0 := by change (G.rCount x : Int) = 0 at hq; exact_mod_cast hq
+    have ht' : squareCount G x = 0 := by change (squareCount G x : Int) = 0 at ht; exact_mod_cast ht
     have hh := (marked_B_profile G hcard hsnake x hx hr he' hq').1
     omega
   have hu : (r == 2 && e == 0 && q == 1 && t == 1) = true →
@@ -1874,21 +1886,28 @@ theorem actual_localOK (G : CubeSubgraph 9) (hcard : G.S.card = 242)
     intro hu'
     simp only [Bool.and_eq_true,beq_iff_eq] at hu'
     obtain ⟨⟨⟨hr,he⟩,hq⟩,ht⟩ := hu'
-    exact unmarked_B_profile G hcard hsnake x hx hr (by exact_mod_cast he)
-      (by exact_mod_cast hq) (by exact_mod_cast ht)
+    exact unmarked_B_profile G hcard hsnake x hx hr (by change (G.eps1 x : Int) = 0 at he; exact_mod_cast he)
+      (by change (G.rCount x : Int) = 1 at hq; exact_mod_cast hq)
+      (by change (squareCount G x : Int) = 1 at ht; exact_mod_cast ht)
   have hz : (r == 2 && e == 1 && q == 0 && t == 1) = true → K = [2,3] := by
     intro hz'
     simp only [Bool.and_eq_true,beq_iff_eq] at hz'
     obtain ⟨⟨⟨hr,he⟩,hq⟩,_⟩ := hz'
     exact (marked_B_profile G hcard hsnake x hx hr
-      (by exact_mod_cast he) (by exact_mod_cast hq)).2
-  have hleafB : (!(r == 1 && K == [1])) = true := by simp [hleaf]
+      (by change (G.eps1 x : Int) = 1 at he; exact_mod_cast he)
+      (by change (G.rCount x : Int) = 0 at hq; exact_mod_cast hq)).2
+  have hleafB : (!(r == 1 && K == [1])) = true := by
+    cases hV : (r == 1 && K == [1])
+    · rfl
+    · exact (hleaf (by simpa only [Bool.and_eq_true,beq_iff_eq] using hV)).elim
   have htrapB : (!(r == 2 && e == 0 && q == 0)) = true := by
-    simp only [Bool.not_eq_true',Bool.and_eq_false_iff,beq_eq_false_iff_ne]
-    tauto
+    cases hV : (r == 2 && e == 0 && q == 0)
+    · rfl
+    · exact (htrap (by simpa only [Bool.and_eq_true,beq_iff_eq,and_assoc] using hV)).elim
   have hCB : (!(r == 2 && e == 1 && q == 0 && t == 0)) = true := by
-    simp only [Bool.not_eq_true',Bool.and_eq_false_iff,beq_eq_false_iff_ne]
-    tauto
+    cases hV : (r == 2 && e == 1 && q == 0 && t == 0)
+    · rfl
+    · exact (hC (by simpa only [Bool.and_eq_true,beq_iff_eq,and_assoc] using hV)).elim
   have huB : (!(r == 2 && e == 0 && q == 1 && t == 1) || K == [2,4] || K == [3,3]) = true := by
     cases hU : (r == 2 && e == 0 && q == 1 && t == 1)
     · simp
@@ -1906,8 +1925,7 @@ theorem actual_localOK (G : CubeSubgraph 9) (hcard : G.S.card = 242)
     !(r == 2 && e == 1 && q == 0 && t == 0) &&
     (!(r == 2 && e == 0 && q == 1 && t == 1) || K == [2,4] || K == [3,3]) &&
     (!(r == 2 && e == 1 && q == 0 && t == 1) || K == [2,3])) = true
-  rw [hleafB,decide_eq_true ht,hports,decide_eq_true hsum,hbal,htrapB,hCB,huB,hzB]
-  simp
+  rw [hleafB,decide_eq_true ht,hports,decide_eq_true hsum,hbal,htrapB,hCB,huB,hzB] <;> simp
 
 #print axioms unmarked_B_profile
 #print axioms marked_B_profile
