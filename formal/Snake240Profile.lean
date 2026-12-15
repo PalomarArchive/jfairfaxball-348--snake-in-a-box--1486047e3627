@@ -169,13 +169,13 @@ theorem count_indicator (K : List Nat) (k : Nat) :
   | nil => rfl
   | cons a K ih =>
     unfold count at ih ⊢
-    by_cases h : a = k <;> simp [h, ← ih]
+    by_cases h : a = k <;> simp [h, ← ih, Int.add_comm]
 
 theorem profile_count_card (G : CubeSubgraph 9) (x : Fin 9 → Bool) (k : Nat) :
     count (actualProfile G x) k =
       (((exteriorNbrs G x).filter (fun y => G.yDeg y = k)).card : Int) := by
   classical
-  rw [count_indicator, profile_map_sum, Finset.sum_filter]
+  rw [count_indicator, profile_map_sum, ← Finset.sum_filter]
   simp
 
 theorem profile_ks (G : CubeSubgraph 9) (x : Fin 9 → Bool) :
@@ -206,7 +206,9 @@ theorem profile_count_directional (G : CubeSubgraph 9) (x : Fin 9 → Bool) (k :
     · intro y hy
       simp only [exteriorNbrs, Finset.mem_filter] at hy
       obtain ⟨i, rfl⟩ := adj_iff_exists_flip.mp hy.1.2
-      exact ⟨i, by simpa [exteriorDirs] using And.intro hy.1.1 hy.2, rfl⟩
+      refine ⟨i, ?_, rfl⟩
+      simp only [exteriorDirs, Finset.mem_filter, Finset.mem_univ, true_and]
+      exact ⟨hy.1.1, hy.2⟩
   rw [hc]
 
 /-- The two endpoint direction sets, with the edge direction removed. -/
