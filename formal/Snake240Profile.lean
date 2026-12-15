@@ -2380,4 +2380,194 @@ theorem isolated_direction_cap (p : Fin 242 → Fin 9 → Bool)
 #print axioms pure_threeFace_target
 #print axioms isolated_direction_cap
 
+/- S021: unique corner, fibre transport, and three-face isolation. -/
+theorem degreeTwo_opposite_eq (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (hx : x ∈ G.Y) (hr : G.yDeg x = 2) (a b : Fin 9) (hab : a ≠ b)
+    (hD : exteriorDirs G x = {a,b}) :
+    G.yn2Corner (by decide) x = F (F x a) b := by
+  have hd := G.sDeg_add_yDeg x
+  have hxm : x ∈ G.Ym (9-2) := Finset.mem_filter.mpr ⟨hx,by omega⟩
+  simp only [CubeSubgraph.yn2Corner,hxm,↓reduceDIte]
+  set i := Classical.choose (G.yn2_exists_pair (by decide : 2 ≤ 9) hxm)
+  set j := Classical.choose (Classical.choose_spec (G.yn2_exists_pair (by decide : 2 ≤ 9) hxm))
+  have h := Classical.choose_spec (Classical.choose_spec (G.yn2_exists_pair (by decide : 2 ≤ 9) hxm))
+  have hi : i ∈ exteriorDirs G x := Finset.mem_filter.mpr ⟨Finset.mem_univ _,h.2.1⟩
+  have hj : j ∈ exteriorDirs G x := Finset.mem_filter.mpr ⟨Finset.mem_univ _,h.2.2.1⟩
+  have hij : i ≠ j := h.1
+  rw [hD] at hi hj
+  simp only [Finset.mem_insert,Finset.mem_singleton] at hi hj
+  rcases hi with h1 | h1 <;> rcases hj with h2 | h2
+  · exact (hij (h1.trans h2.symm)).elim
+  · rw [h1,h2]
+  · rw [h1,h2,flip_comm]
+  · exact (hij (h1.trans h2.symm)).elim
+
+/-- The two owner directions are the same two directions at its opposite,
+    with the companion labels interchanged. In particular the opposite
+    fibre embeds into its unordered all-Y squares. -/
+theorem owner_pair_at_opposite (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (hx : x ∈ G.Y) (hr : G.yDeg x = 2) (ht : squareCount G x = 1)
+    (a b : Fin 9) (hab : a ≠ b) (hD : exteriorDirs G x = {a,b}) :
+    let c := G.yn2Corner (by decide) x
+    c ∈ G.Y ∧ x = F (F c a) b ∧
+      (a,b) ∈ emptyPairs G c ∧ (b,a) ∈ emptyPairs G c := by
+  let c := G.yn2Corner (by decide) x
+  have hceq : c = F (F x a) b := degreeTwo_opposite_eq G x hx hr a b hab hD
+  have ha : F x a ∈ G.Y := by
+    have hm : a ∈ exteriorDirs G x := by rw [hD]; simp
+    exact (Finset.mem_filter.mp hm).2
+  have hb : F x b ∈ G.Y := by
+    have hm : b ∈ exteriorDirs G x := by rw [hD]; simp
+    exact (Finset.mem_filter.mp hm).2
+  have hc : c ∈ G.Y := by
+    rw [hceq]
+    exact (degreeTwo_corner_square G x hr a b hab ha hb).mp (by omega)
+  have hca : F c a = F x b := by rw [hceq,flip_comm (F x a) b a,flip_self]
+  have hcb : F c b = F x a := by rw [hceq,flip_self]
+  have hback : F (F c a) b = x := by rw [hca,flip_self]
+  have hback' : F (F c b) a = x := by rw [hcb,flip_self]
+  refine ⟨hc,hback.symm,?_,?_⟩
+  · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,hab,hca ▸ hb,hcb ▸ ha,hback ▸ hx⟩
+  · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,hab.symm,hcb ▸ ha,hca ▸ hb,hback' ▸ hx⟩
+
+/-- A canonical ordered-pair presentation of any degree-two owner
+    containing a specified port. -/
+theorem degreeTwo_pair_through (G : CubeSubgraph 9) (x : Fin 9 → Bool)
+    (hr : G.yDeg x = 2) (a : Fin 9) (ha : a ∈ exteriorDirs G x) :
+    ∃ b : Fin 9, a ≠ b ∧ exteriorDirs G x = {a,b} := by
+  have hc : (exteriorDirs G x).card = 2 := (exteriorDirs_card G x).trans hr
+  obtain ⟨i,j,hij,hD⟩ := Finset.card_eq_two.mp hc
+  rw [hD] at ha
+  simp only [Finset.mem_insert,Finset.mem_singleton] at ha
+  rcases ha with rfl | rfl
+  · exact ⟨j,hij,hD⟩
+  · exact ⟨i,hij.symm,by rw [hD]; ext k; simp [or_comm]⟩
+
+/-- Actual common-opposite port separation for unmarked B owners.
+    Only the first owner is required to be unmarked. -/
+theorem common_opposite_unmarked_disjoint (G : CubeSubgraph 9)
+    (x z : Fin 9 → Bool) (hx : x ∈ G.Y) (hz : z ∈ G.Y)
+    (hr : G.yDeg x = 2) (hrz : G.yDeg z = 2)
+    (ht : squareCount G x = 1) (htz : squareCount G z = 1)
+    (he : G.eps1 x = 0) (hne : x ≠ z)
+    (hopp : G.yn2Corner (by decide) x = G.yn2Corner (by decide) z) :
+    Disjoint (exteriorDirs G x) (exteriorDirs G z) := by
+  classical
+  apply Finset.disjoint_left.mpr
+  intro a hax haz
+  obtain ⟨b,hab,hD⟩ := degreeTwo_pair_through G x hr a hax
+  obtain ⟨j,haj,hD'⟩ := degreeTwo_pair_through G z hrz a haz
+  let c := G.yn2Corner (by decide) x
+  have hxback : x = F (F c a) b := (owner_pair_at_opposite G x hx hr ht a b hab hD).2.1
+  have hzback : z = F (F c a) j := by
+    rw [show c = G.yn2Corner (by decide) z from hopp]
+    exact (owner_pair_at_opposite G z hz hrz htz a j haj hD').2.1
+  have hbj : b ≠ j := by
+    intro hh
+    apply hne
+    rw [hxback,hzback,hh]
+  have hzrel : F (F x j) b = z := by
+    rw [hxback,flip_comm (F c a) b j,flip_self]
+    exact hzback.symm
+  exact unmarked_shared_owner_impossible G x a b j hab haj hbj hx he hD
+    (hzrel.symm ▸ hz) (hzrel.symm ▸ hD')
+
+/-- Count the fibres of any total transport into a finite target.
+    This is the global summation primitive for owner and pure-source cuts. -/
+theorem finite_transport_card {α β : Type*} [DecidableEq β]
+    (A : Finset α) (B : Finset β) (f : α → β)
+    (hmap : ∀ a ∈ A, f a ∈ B) :
+    (∑ b ∈ B, ((A.filter (fun a => f a = b)).card : Int)) = A.card := by
+  classical
+  simp_rw [← incidence_indicator]
+  rw [Finset.sum_comm]
+  calc
+    _ = ∑ _a ∈ A, (1 : Int) := by
+      apply Finset.sum_congr rfl
+      intro a ha
+      calc
+        _ = (if f a = f a then (1 : Int) else 0) := by
+          apply Finset.sum_eq_single (f a)
+          · intro b hb hn
+            simp [Ne.symm hn]
+          · intro hn
+            exact (hn (hmap a ha)).elim
+        _ = 1 := by simp
+    _ = _ := by simp
+
+theorem finite_transport_capacity {α β : Type*} [DecidableEq β]
+    (A : Finset α) (B : Finset β) (f : α → β) (cap : β → Int)
+    (hmap : ∀ a ∈ A, f a ∈ B)
+    (hcap : ∀ b ∈ B, ((A.filter (fun a => f a = b)).card : Int) ≤ cap b) :
+    (A.card : Int) ≤ ∑ b ∈ B, cap b := by
+  rw [← finite_transport_card A B f hmap]
+  exact Finset.sum_le_sum hcap
+
+/-- Outside the three pure-source directions, a hit in the diagonal
+    layer forces the target-column vertex into Y. The one-missing-lateral
+    rule excludes both lateral neighbours being exterior; the three-S
+    degree constraint then excludes the target-column S neighbour. -/
+theorem pure_diagonal_hit_forces_exterior (G : CubeSubgraph 9) (hcard : G.S.card = 242)
+    (x : Fin 9 → Bool) (hx : x ∈ G.Y) (hr : G.yDeg x = 3)
+    (he : G.eps1 x = 0) (hq : G.rCount x = 0) (ht : squareCount G x = 0)
+    (a b c j : Fin 9) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
+    (hja : j ≠ a) (hjb : j ≠ b) (hjc : j ≠ c)
+    (hD : exteriorDirs G x = {a,b,c})
+    (hHit : F (F (F x b) c) j ∈ G.S) :
+    F (F (F (F x a) b) c) j ∈ G.Y := by
+  classical
+  let v := F x j
+  let w := F (F v b) c
+  let y := F (F (F x a) b) c
+  have hvS : v ∈ G.S := snake_dir_of_not_exterior G x j (by rw [hD]; simp [hja,hjb,hjc])
+  have hj : j ∈ snakeDirs G x := Finset.mem_filter.mpr ⟨Finset.mem_univ _,hvS⟩
+  have hlat := pure_base_laterals G x hx hr he hq j hj
+  have hlat' : (({a,b,c} : Finset (Fin 9)).filter (fun i => F v i ∈ G.Y)).card = 1 := by
+    rw [← hD]
+    exact hlat
+  have hOne : F v b ∈ G.S ∨ F v c ∈ G.S := by
+    by_contra hn
+    have hbY : F v b ∈ G.Y := G.mem_Y.mpr (fun h => hn (Or.inl h))
+    have hcY : F v c ∈ G.Y := G.mem_Y.mpr (fun h => hn (Or.inr h))
+    have hsub : ({b,c} : Finset (Fin 9)) ⊆ ({a,b,c} : Finset (Fin 9)).filter (fun i => F v i ∈ G.Y) := by
+      intro i hi
+      simp only [Finset.mem_insert,Finset.mem_singleton] at hi
+      rcases hi with rfl | rfl
+      · exact Finset.mem_filter.mpr ⟨by simp,hbY⟩
+      · exact Finset.mem_filter.mpr ⟨by simp,hcY⟩
+    have h := Finset.card_le_card hsub
+    rw [Finset.card_pair hbc,hlat'] at h
+    omega
+  have hwS : w ∈ G.S := by
+    change F (F (F x j) b) c ∈ G.S
+    rw [flip_comm x j b,flip_comm (F x b) j c]
+    exact hHit
+  have htarget := (pure_threeFace_target G x a b c hab hac hbc hD ht).2
+  have hda : F y a ∈ G.S := (Finset.mem_filter.mp (htarget (by simp : a ∈ ({a,b,c} : Finset (Fin 9))))).2
+  have hwj : F w j ∈ G.S := by
+    change F (F (F (F x j) b) c) j ∈ G.S
+    rw [flip_comm (F (F x j) b) c j,flip_comm (F x j) b j,flip_self]
+    have heq : F y a = F (F x b) c := by
+      change F (F (F (F x a) b) c) a = _
+      rw [flip_comm (F (F x a) b) c a,flip_comm (F x a) b a,flip_self]
+    rwa [heq] at hda
+  have hwa : F w a = F y j := by
+    change F (F (F (F x j) b) c) a = F (F (F (F x a) b) c) j
+    rw [flip_comm (F (F x j) b) c a,flip_comm (F x j) b a,flip_comm x j a,
+      flip_comm (F x a) j b,flip_comm (F (F x a) b) j c]
+  apply G.mem_Y.mpr
+  intro hyS
+  have hwaS : F w a ∈ G.S := hwa ▸ hyS
+  rcases hOne with hbs | hcs
+  · have hwc : F w c ∈ G.S := by change F (F (F v b) c) c ∈ G.S; rw [flip_self]; exact hbs
+    exact G.mem_Y.mp (three_snake_neighbors_exterior G w j a c hja hjc hac hwj hwaS hwc) hwS
+  · have hwb : F w b ∈ G.S := by change F (F (F v b) c) b ∈ G.S; rw [flip_comm (F v b) c b,flip_self]; exact hcs
+    exact G.mem_Y.mp (three_snake_neighbors_exterior G w j a b hja hjb hab hwj hwaS hwb) hwS
+
+#print axioms degreeTwo_opposite_eq
+#print axioms owner_pair_at_opposite
+#print axioms common_opposite_unmarked_disjoint
+#print axioms finite_transport_capacity
+#print axioms pure_diagonal_hit_forces_exterior
+
 end Snake240
