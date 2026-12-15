@@ -1,6 +1,6 @@
-# A 240-edge upper-bound candidate for snakes in Q9 — working manuscript
+# A 240-edge upper bound for snakes in Q9 — research manuscript
 
-**Status:** S009 exact local certificate and paper argument; S014 full local arithmetic and prefix/first four moments kernel-checked. Full Lean geometry, official Comparator and independent review pending. This is not a certified publication.
+**Current status:** unconditional Lean theorem internally certified at 4456495bf6092115304f8c36b7d942a6a57548c3, run 49649149566. Full Lake, independent headline axiom audit, Lean, NanoDa and con-ron passed. The historical sections below retain their contemporaneous status; see S025 and S026 for current evidence. Independent human review and Palomar registration are not claimed.
 
 ## Claim and proof architecture
 Let p: Fin(L+1) -> (Fin 9 -> Bool) be injective, with Hamming distance one exactly at consecutive indices. Claim L <= 240. Exclude 242-vertex prefixes; a longer path restricts to such a prefix. Let S be that prefix and T its complement. Use complement degree r, sorted neighbouring degrees K, endpoint marks e, q and t as in pinned S009. Derive pooled moments (270,734,16,240,172) for (1,r,e,q,M), M=(r-2)(r-3)-t. The new shell specialization targets the first four. For the fifth use the upstream square moment and the identity (r-2)(r-3)=m(m-1)-12m+42 for m=9-r; check conventions and coefficients against S009 before formalizing. The upstream identity gives eightF5 = 2 sum m(m-1) - 18368, hence sum M = 9184 - 12*1696 + 42*270 = 172. S016 kernel-checks pooled_M with explicit shell hypotheses and the conditional sum_dual; actual prefix linkage remains open.

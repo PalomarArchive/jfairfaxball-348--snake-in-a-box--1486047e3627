@@ -1,4 +1,14 @@
-# Snake-in-the-Box
+# A 240-edge upper bound for snakes in the nine-dimensional hypercube
+
+**Current result (15 December 2026):** `Snake240.snake_9_upper` is an unconditional Lean theorem: every induced path in Q9 has at most **240 edges (241 vertices)**. The maximum is not determined. Leaps in Bounds [listed 191–247](https://leapsinbounds.org/constants/snake-in-the-box-9/) on 15 December 2026; this development improves that listed upper bound by seven edges. This is a comparison with the checked record table, not an independently adjudicated priority claim.
+
+See the [formal project README](formal/README.md), [S009 proof architecture](research/S009_OPERATION_JOINT_FACE_CLOSURE.md), [S025 certification](research/S025_OPERATION_FINAL_KERNEL_GATE.md), [S026 submission handover](research/S026_OPERATION_PALOMAR.md) and [metadata](formal/formalization.yaml).
+
+**Verification:** full Lake build, independent headline axiom audit, Lean default kernel, NanoDa and con-ron all passed at `4456495bf6092115304f8c36b7d942a6a57548c3` ([run 49649149566](https://github.com/jfairfaxball-348/snake-in-a-box/actions/runs/49649149566)). This is internal multi-kernel certification, not independent human review or Palomar registration. Apache-2.0 applies to this project's original material; vendored Leaps in Bounds material retains its [MIT notice](formal/LeapsInBounds/UPSTREAM_LICENSE.txt).
+
+## Historical research archive
+
+The following is the contemporaneous session history, including superseded provisional claims and earlier objectives. Current status is given above.
 
 An independent mathematical and computational research programme led by John Fairfax-Ball, launched 15 December 2026.
 

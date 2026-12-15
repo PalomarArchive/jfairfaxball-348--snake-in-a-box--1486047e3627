@@ -1,35 +1,41 @@
-# DRAFT ONLY. Root licence and release status require owner approval.
+# Palomar submission metadata; internal certification is not registry acceptance.
 version: "v0.4"
 project:
-  name: "Snake in the nine-dimensional cube"
-  description: "Internally multi-kernel-certified 240-edge upper bound for induced paths in Q9."
+  name: "A 240-edge upper bound for snakes in the nine-dimensional hypercube"
+  description: >-
+    We prove that every induced path in the nine-dimensional hypercube Q9 has at most 240 edges (241 vertices). The argument excludes a 242-vertex prefix by complement-shell counting, shared-opposite owner and square-port capacity inequalities, and three-face transport with four-direction closure. An exact integer certificate checks 31,454 admissible local profiles; after antisymmetric edge cancellation, the global lower score 5,940 exceeds the upper score 440. The unconditional theorem Snake240.snake_9_upper is formalized in Lean 4, with only the three standard axioms. The result improves the 247-edge upper bound listed by Leaps in Bounds on 15 December 2026; it does not determine the exact maximum.
   authors: ["John Fairfax-Ball"]
-  license: null
+  license: "Apache-2.0"
   responsible_maintainers: ["John Fairfax-Ball"]
 classification:
   arxiv: ["math.CO"]
   msc2020: ["05C38", "03B35"]
 sources:
-  - title: "S009 Operation Joint Face Closure"
+  - title: "A 240-edge upper bound for snakes in the nine-dimensional hypercube (S009)"
     type: original-proof
     relationship: other
     location: "https://github.com/jfairfaxball-348/snake-in-a-box/blob/a37d1a4d8ea82c0504073df1041f7e200c77c974/research/S009_OPERATION_JOINT_FACE_CLOSURE.md"
-    note: "Same substantive project; original candidate, review pending."
-  - title: "Hashimoto snake-in-the-box upper-bound work"
+    note: "First presentation in this substantive development; subsequently formalized and internally certified at S025."
+  - title: "Complement-Shell Inequalities, Coupled Terwilliger Semidefinite Hierarchies, and Closed-Form Upper Bounds for Snakes and Coils in Hypercubes"
     authors: ["Katsutoshi Hashimoto"]
     id: "doi:10.5281/zenodo.24916160"
     type: paper
     relationship: background
     license: "CC-BY-4.0"
-  - title: "Leaps in Bounds hypercube shell and F1 geometry"
-    type: formalization
+  - title: "Snake-in-the-box s(9), Leaps in Bounds record history"
+    type: other
     relationship: background
-    location: "https://github.com/daniel-munro/leaps-in-bounds/tree/ebb66e3571adc454b22da5ad4ee391ac09704bf2"
-    license: "MIT"
+    location: "https://leapsinbounds.org/constants/snake-in-the-box-9/"
+    note: "Consulted 15 December 2026; lists 191 lower and 247 upper in edges."
+  - title: "New Snake-in-the-Box Records via Snakepit Surgery and Learned Construction"
+    type: paper
+    relationship: background
+    id: "arXiv:2607.15270"
+    note: "Lower-bound context; not the source of the upper-bound theorem."
 related_formalizations:
   - id: "https://github.com/daniel-munro/leaps-in-bounds/tree/ebb66e3571adc454b22da5ad4ee391ac09704bf2"
     relationship: builds-on
-    note: "Vendored proof-side shell modules with upstream notice."
+    note: "Vendored and adapted proof-side shell, F1 and statement modules; MIT copyright Daniel Munro 2025, complete notice in formal/LeapsInBounds/UPSTREAM_LICENSE.txt."
 status:
   scope: "S025 full internal certification SUCCESS at proof-source 4456495bf6092115304f8c36b7d942a6a57548c3; run 49649149566, full Lake, independent headline axiom audit and Comparator (Lean, NanoDa, con-ron) all passed; registry review pending."
   sorry_count: 0
@@ -47,13 +53,13 @@ automation:
         hardware: "GitHub-hosted runners"
       prompting_notes: "Owner-directed S014/S015/S016/S017/S018/S019/S020/S021/S022/S023/S024 proof formalization; AI-generated code and audits."
   spend_usd: "not tracked"
-  notes: "Earlier model details not fully tracked; human authorship, metadata and review require owner confirmation."
+  notes: "Owner-directed research and AI-assisted discovery, code generation, debugging, and internal audits. Earlier model details, elapsed effort, and incremental spend were not fully tracked. No independent human review claimed."
 fidelity:
   divergences: "Headline unchanged; unconditional headline matches Challenge; full internal multi-kernel certification passed, no extra axioms."
 review:
   status: self-assessed
   reviewers: []
-  notes: "AI-assisted internal verification only; no independent human or registry review."
+  notes: "AI-assisted internal verification, including independent kernel replay; no independent human peer review, external novelty adjudication, or Palomar acceptance. The exact value of s(9) is not determined."
 alignment:
   namespace: Snake240
   statements:
@@ -62,9 +68,4 @@ alignment:
       module: Solution
       status: proved
       note: "Unconditional theorem; full Lake, independent headline audit and Comparator passed at 4456495bf6092115304f8c36b7d942a6a57548c3. Challenge remains independent."
-    - source: "S009 local inequality"
-      lean: Snake240.gap_of_root_batch
-      module: Snake240Arithmetic
-      status: proved
-      note: "Semantic bridge conditional on successful root and explicit local admissibility; not full theorem."
 acknowledgements: "Hashimoto; Leaps in Bounds contributors; Lean and Mathlib; OpenAI AI assistance."
