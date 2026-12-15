@@ -18,3 +18,5 @@ See [S003](S003_OPERATION_PARITY_LOCK.md) for full proofs, source provenance and
 - S005 marked B opposite degree >=8, companion capacities L20,L21,L30 and parity0 high-square cut Lh: paper-derived. Parity-specific moment and edge-balance identities for 243 vertices.
 - S005 <=241 edges: exact integer local dual checked in two implementations, 122714 profiles, margin 384611. Paper/computational proof pending independent geometry and formal review; not externally certified. See S005 report and verifier.
 - S005 opposite-parity frontier at 242 vertices: necessary residual <=498, parity-specific moments and D=3 versus D>=5 split. No exclusion of 241 edges.
+
+- S005 close-out refinement: marked B opposite degree >=8 together with unmarked B opposite degree >=7 implies global D0=0. An adjacent second B would have a low opposite, and an opposite B would have degree >=7. Thus all B squares have unique ownership even at D=3; C alone remains in the opposite-parity matching correction. This supersedes earlier suggestions that duplicate B ownership might occur; S004 inequality remains valid. Residual upper limit 498 unchanged.
