@@ -55,3 +55,7 @@ S019 implementation 269391de3fa1305554d52282385db9748cfc8422 stages nine audited
 
 ## S021 structural-lock checkpoint (15 December 2026)
 Code pin `8b9284939a134661f4576cfb87a03d30561610c1`. S020 conditional contradiction, local admissibility, and interval interface now report permitted axioms in exact run 49631064913, geometry 152851972320, despite overall failure. Individual S021 companion, shared-base, pure target, isolated capacity, finite transport and diagonal-hit lemmas report permitted axioms. G1–G4 joint owner packing and global transport, G5 explicit indicator repair, and back-port isolation are staged; full global cuts not yet certified. Remaining closure: column forest and endpoint injection, four-set transport and exact sum; then unconditional Solution, full Lake and official Comparator. See [S021 report](S021_OPERATION_STRUCTURAL_LOCK.md) for precise logs. S009 and S005 unchanged.
+
+
+## S022 — Final Assembly (2026-12-15)
+At code checkpoint `22b03643d6218e81a1738652b58ad05c55b40eb7`, all six structural sums and independent unconditional Solution have source-level proof candidates. S021 owner-cut errors repaired in source; closure uses isolated triples, four-set overlap, double-column index capacity, degree-three endpoint injection, and exact transport. Full kernel/axiom/Comparator verification pending; no certified headline claim. S009, S005 and S014 arithmetic preserved. See [S022 report](S022_OPERATION_FINAL_ASSEMBLY.md).
