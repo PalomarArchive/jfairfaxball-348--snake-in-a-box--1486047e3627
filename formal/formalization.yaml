@@ -12,8 +12,8 @@ classification:
   msc2020: ["05C38", "03B35"]
 sources:
   - title: "A 240-edge upper bound for snakes in the nine-dimensional hypercube (S009)"
-    type: original-proof
-    relationship: other
+    type: other
+    relationship: formalizes
     location: "https://github.com/jfairfaxball-348/snake-in-a-box/blob/a37d1a4d8ea82c0504073df1041f7e200c77c974/research/S009_OPERATION_JOINT_FACE_CLOSURE.md"
     note: "First presentation in this substantive development; subsequently formalized and internally certified at S025."
   - title: "Complement-Shell Inequalities, Coupled Terwilliger Semidefinite Hierarchies, and Closed-Form Upper Bounds for Snakes and Coils in Hypercubes"
